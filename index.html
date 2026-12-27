@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Trivial Pursuit — Edición de Mesa</title>
+    <meta
+      name="description"
+      content="Juego clásico de Trivial Pursuit 100% client-side con tablero SVG interactivo de alta precisión, audio Web Audio API y 108 preguntas en español."
+    />
+    <meta property="og:title" content="Trivial Pursuit — Edición de Mesa" />
+    <meta
+      property="og:description"
+      content="Juego clásico de Trivial Pursuit 100% client-side con tablero SVG interactivo de alta precisión, audio Web Audio API y 108 preguntas en español."
+    />
+    <meta property="og:type" content="website" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body data-state="title" data-phase="roll">
+    <main class="game-shell" aria-label="Mesa de juego Trivial Pursuit">
+      <!-- Escenario del Tablero SVG Interactivo -->
+      <section class="board-stage" aria-label="Tablero circular de Trivial Pursuit">
+        <div class="board-frame">
+          <svg
+            id="board-svg"
+            class="board-svg"
+            viewBox="-500 -500 1000 1000"
+            role="img"
+            aria-label="Tablero circular de Trivial Pursuit con 6 radios, 6 quesitos y anillo exterior"
+          ></svg>
+          <div id="board-hint" class="board-hint" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- Panel lateral unificado (HUD) -->
+      <aside class="side-dock" aria-label="Controles y marcador de la partida">
+        <div class="dock-header">
+          <div class="brand-mark">
+            <h1 class="brand-title">Trivial Pursuit</h1>
+            <span class="brand-sub">Edición de Mesa</span>
+          </div>
+          <div class="utility-buttons">
+            <button
+              id="mute-btn"
+              class="icon-btn"
+              type="button"
+              tabindex="-1"
+              aria-pressed="false"
+              aria-label="Silenciar sonido"
+              title="Sonido (M)"
+            ></button>
+            <button
+              id="rules-btn"
+              class="icon-btn"
+              type="button"
+              tabindex="-1"
+              aria-label="Ver reglas del juego"
+              title="Reglas"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="19"
+                height="19"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                <line x1="12" y1="17" x2="12.01" y2="17" />
+              </svg>
+            </button>
+            <button
+              id="pause-btn"
+              class="icon-btn"
+              type="button"
+              tabindex="-1"
+              aria-label="Pausar partida"
+              title="Pausa (P)"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="19"
+                height="19"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="6" y="4" width="4" height="16" rx="1" />
+                <rect x="14" y="4" width="4" height="16" rx="1" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Turno activo y Dado -->
+        <section class="turn-panel" aria-label="Turno actual y dado">
+          <div class="turn-meta">
+            <div class="turn-label-group">
+              <span class="kicker">En turno</span>
+              <span id="turn-player-name" class="turn-player-name">Jugador 1</span>
+            </div>
+            <span id="turn-badge-type" class="turn-badge-type">Humano</span>
+          </div>
+
+          <div class="dice-row">
+            <div id="dice-box" class="dice-box" role="img" aria-label="Dado mostrando 6">
+              <svg id="dice-svg" class="dice-svg" viewBox="0 0 64 64" aria-hidden="true"></svg>
+            </div>
+            <div class="turn-actions">
+              <button id="roll-btn" class="btn-primary" type="button">Tirar dado</button>
+            </div>
+          </div>
+
+          <p id="status-line" class="status-line" aria-live="polite">
+            Configura la partida para empezar a jugar.
+          </p>
+        </section>
+
+        <!-- Marcador de Jugadores -->
+        <section class="players-section" aria-label="Jugadores y quesitos">
+          <div class="section-header-row">
+            <h2 class="section-title">Jugadores</h2>
+            <span id="goal-meta" class="goal-meta tabular">Meta: 6 quesitos</span>
+          </div>
+          <ul id="players-list" class="players-list"></ul>
+        </section>
+
+        <!-- Leyenda de Categorías -->
+        <section aria-label="Categorías del tablero">
+          <div id="category-legend" class="category-legend"></div>
+        </section>
+      </aside>
+    </main>
+
+    <!-- Pantalla de Inicio / Configuración -->
+    <div
+      id="title-modal"
+      class="modal-backdrop title-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="title-heading"
+      aria-hidden="true"
+    >
+      <div class="modal-card modal-card--dark modal-card--title">
+        <div class="title-hero">
+          <svg
+            class="title-emblem"
+            viewBox="0 0 220 58"
+            aria-hidden="true"
+          >
+            <g transform="translate(110,29)">
+              <line x1="-98" y1="0" x2="-36" y2="0" stroke="#c9a34a" stroke-width="1.4" />
+              <line x1="36" y1="0" x2="98" y2="0" stroke="#c9a34a" stroke-width="1.4" />
+              <circle r="22" fill="#173834" stroke="#e5c675" stroke-width="2" />
+              <path d="M 0 0 L 0 -18 A 18 18 0 0 1 15.588 -9 Z" fill="#1e6091" stroke="#142b28" stroke-width="1.2" />
+              <path d="M 0 0 L 15.588 -9 A 18 18 0 0 1 15.588 9 Z" fill="#c83e7d" stroke="#142b28" stroke-width="1.2" />
+              <path d="M 0 0 L 15.588 9 A 18 18 0 0 1 0 18 Z" fill="#d49a00" stroke="#142b28" stroke-width="1.2" />
+              <path d="M 0 0 L 0 18 A 18 18 0 0 1 -15.588 9 Z" fill="#7d4e2d" stroke="#142b28" stroke-width="1.2" />
+              <path d="M 0 0 L -15.588 9 A 18 18 0 0 1 -15.588 -9 Z" fill="#1d7e52" stroke="#142b28" stroke-width="1.2" />
+              <path d="M 0 0 L -15.588 -9 A 18 18 0 0 1 0 -18 Z" fill="#d9641b" stroke="#142b28" stroke-width="1.2" />
+              <circle r="5.2" fill="#e5c675" />
+            </g>
+          </svg>
+          <h2 id="title-heading" class="title-heading">Trivial Pursuit</h2>
+          <p class="title-lead">
+            Reúne los quesitos de cada categoría en el tablero circular y conquista la pregunta final del centro.
+          </p>
+        </div>
+
+        <div class="modal-body">
+          <div class="setup-grid">
+            <div class="setup-field">
+              <label for="setup-count">Jugadores</label>
+              <select id="setup-count" class="setup-select">
+                <option value="1">1 jugador</option>
+                <option value="2" selected>2 jugadores</option>
+                <option value="3">3 jugadores</option>
+                <option value="4">4 jugadores</option>
+                <option value="5">5 jugadores</option>
+                <option value="6">6 jugadores</option>
+              </select>
+            </div>
+            <div class="setup-field">
+              <label for="setup-mode">Modalidad</label>
+              <select id="setup-mode" class="setup-select">
+                <option value="6" selected>Clásico (6)</option>
+                <option value="3">Rápido (3)</option>
+              </select>
+            </div>
+            <div class="setup-field">
+              <label for="setup-timer">Temporizador</label>
+              <select id="setup-timer" class="setup-select">
+                <option value="0">Sin límite</option>
+                <option value="30" selected>30 seg</option>
+                <option value="20">20 seg</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="setup-field">
+            <label for="setup-answer-mode">Modo de respuesta</label>
+            <select id="setup-answer-mode" class="setup-select">
+              <option value="test" selected>Test (4 opciones)</option>
+              <option value="classic">Clásico de mesa</option>
+            </select>
+          </div>
+
+          <div id="setup-players" class="setup-players" aria-label="Nombres y tipo de jugadores"></div>
+        </div>
+
+        <div class="title-actions">
+          <button id="start-btn" class="btn-primary" type="button" data-start="true">
+            Empezar partida
+          </button>
+          <button id="resume-saved-btn" class="btn-secondary" type="button" hidden>
+            Continuar partida
+          </button>
+          <p class="title-hint">Espacio tirar dado · 1–4 responder · P pausa · M sonido</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de Pregunta -->
+    <div
+      id="question-modal"
+      class="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="question-text"
+      aria-hidden="true"
+    >
+      <div class="modal-card">
+        <div id="question-banner" class="question-banner">
+          <div class="question-cat-info">
+            <div id="question-cat-icon" class="question-cat-icon" aria-hidden="true"></div>
+            <div>
+              <div id="question-cat-kicker" class="question-cat-kicker">Pregunta</div>
+              <div id="question-cat-name" class="question-cat-name">Geografía</div>
+            </div>
+          </div>
+          <div id="timer-ring-wrap" class="timer-ring-wrap" aria-live="off">
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              <circle class="timer-ring-bg" cx="24" cy="24" r="20" />
+              <circle id="timer-ring-fg" class="timer-ring-fg" cx="24" cy="24" r="20" />
+            </svg>
+            <span id="timer-value" class="timer-value tabular">30</span>
+          </div>
+        </div>
+
+        <div class="modal-body">
+          <p id="question-player-line" class="question-player-line"></p>
+          <h2 id="question-text" class="question-text"></h2>
+          <div id="options-list" class="options-list"></div>
+          <div id="classic-answer-panel" class="classic-answer-panel" hidden>
+            <button id="classic-reveal-btn" class="btn-primary" type="button">
+              Ver respuesta
+            </button>
+            <div id="classic-revealed-box" class="classic-revealed-box" hidden>
+              <div class="classic-revealed-label">Respuesta correcta</div>
+              <div id="classic-correct-text" class="classic-correct-text"></div>
+              <div id="classic-explanation-text" class="classic-explanation-text"></div>
+            </div>
+            <div id="classic-judge-row" class="classic-judge-row" hidden>
+              <button id="classic-correct-btn" class="option-btn classic-judge-btn is-correct-choice" type="button">
+                <span class="option-key">1</span>
+                <span>Acerté</span>
+              </button>
+              <button id="classic-wrong-btn" class="option-btn classic-judge-btn is-wrong-choice" type="button">
+                <span class="option-key">2</span>
+                <span>Fallé</span>
+              </button>
+            </div>
+          </div>
+          <div id="question-feedback" class="question-feedback" hidden></div>
+        </div>
+
+        <div class="modal-footer">
+          <button id="question-continue-btn" class="btn-primary" type="button" hidden>
+            Continuar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de Elección de Categoría en el Centro -->
+    <div
+      id="hub-modal"
+      class="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="hub-title"
+      aria-hidden="true"
+    >
+      <div class="modal-card modal-card--dark">
+        <div class="modal-header">
+          <h2 id="hub-title" class="modal-title">Casilla Central</h2>
+        </div>
+        <div class="modal-body">
+          <p id="hub-subtitle" class="status-line"></p>
+          <div id="hub-choices" class="category-picker-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de Pausa -->
+    <div
+      id="pause-modal"
+      class="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="pause-title"
+      aria-hidden="true"
+    >
+      <div class="modal-card modal-card--dark" style="max-width: 390px">
+        <div class="modal-header">
+          <h2 id="pause-title" class="modal-title">Partida en pausa</h2>
+        </div>
+        <div class="modal-body">
+          <button id="pause-resume-btn" class="btn-primary" type="button">Continuar partida</button>
+          <button id="pause-restart-btn" class="btn-secondary" type="button">Reiniciar partida</button>
+          <button id="pause-title-btn" class="btn-secondary" type="button">Volver al inicio</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de Reglas -->
+    <div
+      id="rules-modal"
+      class="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="rules-title"
+      aria-hidden="true"
+    >
+      <div class="modal-card modal-card--dark">
+        <div class="modal-header">
+          <h2 id="rules-title" class="modal-title">Reglas de juego</h2>
+        </div>
+        <div class="modal-body">
+          <ul class="rules-list">
+            <li><strong>Avance exacto:</strong> tira el dado y mueve tu ficha exactamente ese número de casillas en cualquier dirección sin retroceder durante la misma tirada.</li>
+            <li><strong>Quesitos (cuarteles generales):</strong> las 6 casillas grandes del anillo exterior otorgan el quesito de su color si respondes correctamente.</li>
+            <li><strong>Volver a tirar:</strong> las casillas color marfil con icono de dado conceden una tirada extra automática.</li>
+            <li><strong>Conserva tu turno:</strong> cada acierto te permite volver a tirar el dado; si fallas, pasa el turno al siguiente jugador.</li>
+            <li><strong>Victoria en el centro:</strong> al reunir los quesitos necesarios (6 en modo clásico o 3 en rápido), entra al hexágono central con <strong>tirada exacta</strong>; el sistema o los rivales eligen la categoría de la pregunta final.</li>
+          </ul>
+        </div>
+        <div class="modal-footer">
+          <button id="rules-close-btn" class="btn-primary" type="button">Entendido</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de Victoria -->
+    <div
+      id="victory-modal"
+      class="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="victory-heading"
+      aria-hidden="true"
+    >
+      <div class="modal-card modal-card--dark">
+        <div class="modal-header">
+          <div>
+            <h2 id="victory-heading" class="modal-title">¡Tenemos campeón!</h2>
+            <p id="victory-subtitle" class="status-line" style="margin-top: 6px"></p>
+          </div>
+        </div>
+        <div class="modal-body">
+          <div id="victory-stats" class="victory-stats"></div>
+          <table class="standings-table" aria-label="Clasificación final">
+            <thead>
+              <tr>
+                <th>Jugador</th>
+                <th>Quesitos</th>
+                <th>Aciertos</th>
+              </tr>
+            </thead>
+            <tbody id="standings-body"></tbody>
+          </table>
+        </div>
+        <div class="modal-footer">
+          <button id="back-to-title-btn" class="btn-secondary" type="button">Configurar nueva</button>
+          <button id="play-again-btn" class="btn-primary" type="button" data-start="true">Jugar de nuevo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notificación flotante de quesito y confeti -->
+    <div id="wedge-toast" class="wedge-toast" aria-live="assertive"></div>
+    <div id="confetti-layer" class="confetti-layer" aria-hidden="true"></div>
+
+    <script src="./questions.js"></script>
+    <script src="./game.js"></script>
+  </body>
+</html>
