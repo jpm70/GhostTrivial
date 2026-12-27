@@ -18,13 +18,23 @@ Juego de **Trivial Pursuit** 100 % client-side en español (`HTML5`, `CSS3`, `Ja
 - **Efectos de sonido con Web Audio API** (dado, acierto, fallo, quesito y victoria) sin archivos MP3 externos.
 - **Guardado automático en `localStorage`** con botón «Continuar partida» al recargar la página.
 
+## Mejoras educativas incluidas
+
+- **Dificultad seleccionable y adaptativa**: elige `Todas`, `Fácil`, `Media`, `Difícil` o `Adaptativa (por racha)`, además de ajuste individual por jugador (`Auto` / `Fácil` / `Media` / `Difícil`).
+- **Cuaderno de fallos (Repaso espaciado)**: botón de libro en el panel superior y al finalizar partida para filtrar, revisar y marcar como dominadas las preguntas falladas en **Modo Repaso** sin reloj.
+- **Pistas educativas (antes de responder)**: el botón **Pedir pista** ofrece una clave contextual en todos los modos y además elimina 2 opciones incorrectas (50/50) en modo Test.
+- **Estadísticas por categoría**: barras de precisión (`%` y `aciertos/intentos`) al terminar la partida destacando tu punto fuerte y la categoría a repasar.
+- **Filtros temáticos / escolares**: selector **Enfoque temático** para concentrar las casillas normales en una categoría o subtema concreto (por ejemplo, *Capitales y ciudades*, *Edad Antigua*, *Química* o *Juegos y pasatiempos*).
+- **Mazos propios (JSON / CSV)**: botón **Mazos propios** para importar preguntas locales, descargar plantillas, añadir preguntas manualmente y alternar entre combinar con las 500 base o usar solo el mazo propio.
+- **Lectura en voz alta e insignias educativas**: etiquetas de dificultad, subtema y racha en cada tarjeta, botón **Leer en voz alta** (`Web Speech API`) y opción para leer automáticamente la explicación tras responder.
+
 ## Estructura del juego
 
 - `index.html` — Estructura HTML y carga con rutas relativas (`./style.css`, `./questions.js`, `./game.js`).
 - `style.css` — Estilos visuales y diseño adaptable (escritorio y móvil).
-- `questions.js` — Banco de 500 preguntas y lógica de barajado sin repeticiones.
-- `game.js` — Grafo del tablero, renderizado SVG, IA de la CPU, audio procedural y persistencia.
-- `tests/game.test.mjs` — Pruebas automáticas de topología del tablero, movimiento exacto y mazo de preguntas.
+- `questions.js` — Banco de 500 preguntas, clasificación por subtema, pistas, importador JSON/CSV y barajado sin repeticiones.
+- `game.js` — Grafo del tablero, renderizado SVG, IA de la CPU, audio procedural, síntesis de voz, cuaderno de fallos y persistencia.
+- `tests/game.test.mjs` — Pruebas automáticas de topología del tablero, movimiento exacto, mazo de preguntas y utilidades educativas.
 
 ## Publicar en GitHub Pages
 

@@ -336,16 +336,83 @@
     return bestId;
   }
 
+  const DIFFICULTY_LEVELS = ['fácil', 'media', 'difícil'];
+
+  function getNextAdaptiveDifficulty(current, streak, missStreak, usedHint) {
+    let idx = DIFFICULTY_LEVELS.indexOf(current);
+    if (idx === -1) idx = 1; // media por defecto
+    if (!usedHint && streak >= 2 && idx < DIFFICULTY_LEVELS.length - 1) {
+      return DIFFICULTY_LEVELS[idx + 1];
+    }
+    if (missStreak >= 2 && idx > 0) {
+      return DIFFICULTY_LEVELS[idx - 1];
+    }
+    return DIFFICULTY_LEVELS[idx];
+  }
+
+  function computeCategorySummary(players, categories) {
+    const list = Array.isArray(players) ? players : [];
+    const cats = Array.isArray(categories) ? categories : CATEGORIES;
+    const humans = list.filter((p) => !p.isCpu);
+    const scope = humans.length > 0 ? humans : list;
+
+    const rows = cats.map((cat) => {
+      let correct = 0;
+      let answered = 0;
+      scope.forEach((p) => {
+        const entry = p.catStats && p.catStats[cat.id];
+        if (entry) {
+          correct += entry.correct || 0;
+          answered += entry.answered || 0;
+        }
+      });
+      const accuracy = answered > 0 ? Math.round((correct / answered) * 100) : null;
+      return {
+        id: cat.id,
+        name: cat.shortName || cat.name,
+        fullName: cat.name,
+        color: cat.color,
+        correct,
+        answered,
+        accuracy
+      };
+    });
+
+    const attempted = rows.filter((r) => r.answered > 0);
+    let strongest = null;
+    let weakest = null;
+    if (attempted.length > 0) {
+      strongest = attempted.slice().sort((a, b) => {
+        if (b.accuracy !== a.accuracy) return b.accuracy - a.accuracy;
+        return b.answered - a.answered;
+      })[0];
+      weakest = attempted.slice().sort((a, b) => {
+        if (a.accuracy !== b.accuracy) return a.accuracy - b.accuracy;
+        return b.answered - a.answered;
+      })[0];
+      if (attempted.length === 1) {
+        weakest = strongest.accuracy < 60 ? strongest : null;
+      } else if (weakest.id === strongest.id) {
+        weakest = null;
+      }
+    }
+
+    return { rows, strongest, weakest, isHumanScope: humans.length > 0 };
+  }
+
   // =========================================================================
   // Exportación para pruebas unitarias en Node.js
   // =========================================================================
   const PURE_API = {
     BOARD_GEOM,
+    DIFFICULTY_LEVELS,
     buildBoardGraph,
     getReachableDestinations,
     shortestDistance,
     hasRequiredWedges,
-    selectBestCpuMove
+    selectBestCpuMove,
+    getNextAdaptiveDifficulty,
+    computeCategorySummary
   };
 
   if (typeof module !== 'undefined' && module.exports) {
@@ -600,6 +667,8 @@
       this.phase = 'roll'; // roll | rolling | move | moving | hub_choose | question | feedback | cpu_turn
       this.requiredWedges = 6;
       this.answerMode = 'test'; // test | classic
+      this.difficultyMode = 'all'; // all | fácil | media | difícil | adaptive
+      this.focusFilter = 'all'; // all | cat:<id> | topic:<name>
       this.timerSeconds = 30;
       this.players = [];
       this.currentPlayerIndex = 0;
@@ -607,11 +676,19 @@
       this.reachable = {};
       this.activeQuestion = null;
       this.isFinalQuestion = false;
+      this.isReviewMode = false;
+      this.reviewQueue = [];
+      this.reviewIndex = 0;
+      this.reviewMasteredCount = 0;
       this.timerRemaining = 0;
       this.timerInterval = null;
       this.pendingTimers = new Set();
       this.turnCount = 0;
       this.startTimeMs = 0;
+      this.speechSupported =
+        typeof window !== 'undefined' &&
+        'speechSynthesis' in window &&
+        typeof window.SpeechSynthesisUtterance === 'function';
 
       // Referencias DOM
       this.dom = {
@@ -627,6 +704,8 @@
         goalMeta: document.getElementById('goal-meta'),
         categoryLegend: document.getElementById('category-legend'),
         muteBtn: document.getElementById('mute-btn'),
+        notebookBtn: document.getElementById('notebook-btn'),
+        notebookBadge: document.getElementById('notebook-badge'),
         rulesBtn: document.getElementById('rules-btn'),
         pauseBtn: document.getElementById('pause-btn'),
         // Modales
@@ -635,6 +714,10 @@
         setupMode: document.getElementById('setup-mode'),
         setupTimer: document.getElementById('setup-timer'),
         setupAnswerMode: document.getElementById('setup-answer-mode'),
+        setupDifficulty: document.getElementById('setup-difficulty'),
+        setupFocus: document.getElementById('setup-focus'),
+        customDeckStatus: document.getElementById('custom-deck-status'),
+        manageDecksBtn: document.getElementById('manage-decks-btn'),
         setupPlayers: document.getElementById('setup-players'),
         startBtn: document.getElementById('start-btn'),
         resumeSavedBtn: document.getElementById('resume-saved-btn'),
@@ -644,11 +727,18 @@
         questionCatIcon: document.getElementById('question-cat-icon'),
         questionCatKicker: document.getElementById('question-cat-kicker'),
         questionCatName: document.getElementById('question-cat-name'),
+        speakBtn: document.getElementById('speak-btn'),
         timerRingWrap: document.getElementById('timer-ring-wrap'),
         timerRingFg: document.getElementById('timer-ring-fg'),
         timerValue: document.getElementById('timer-value'),
+        questionDiffBadge: document.getElementById('question-diff-badge'),
+        questionTopicBadge: document.getElementById('question-topic-badge'),
+        questionStreakBadge: document.getElementById('question-streak-badge'),
+        questionReviewBadge: document.getElementById('question-review-badge'),
         questionPlayerLine: document.getElementById('question-player-line'),
         questionText: document.getElementById('question-text'),
+        hintBtn: document.getElementById('hint-btn'),
+        hintBox: document.getElementById('hint-box'),
         optionsList: document.getElementById('options-list'),
         classicAnswerPanel: document.getElementById('classic-answer-panel'),
         classicRevealBtn: document.getElementById('classic-reveal-btn'),
@@ -659,6 +749,8 @@
         classicCorrectBtn: document.getElementById('classic-correct-btn'),
         classicWrongBtn: document.getElementById('classic-wrong-btn'),
         questionFeedback: document.getElementById('question-feedback'),
+        autoSpeakWrap: document.getElementById('auto-speak-wrap'),
+        autoSpeakToggle: document.getElementById('auto-speak-toggle'),
         questionContinueBtn: document.getElementById('question-continue-btn'),
         // Selector de Centro
         hubModal: document.getElementById('hub-modal'),
@@ -677,9 +769,31 @@
         victoryHeading: document.getElementById('victory-heading'),
         victorySubtitle: document.getElementById('victory-subtitle'),
         victoryStats: document.getElementById('victory-stats'),
+        victoryCatStats: document.getElementById('victory-cat-stats'),
         standingsBody: document.getElementById('standings-body'),
+        victoryReviewBtn: document.getElementById('victory-review-btn'),
         playAgainBtn: document.getElementById('play-again-btn'),
         backToTitleBtn: document.getElementById('back-to-title-btn'),
+        // Cuaderno de fallos
+        notebookModal: document.getElementById('notebook-modal'),
+        notebookSummary: document.getElementById('notebook-summary'),
+        notebookFilter: document.getElementById('notebook-filter'),
+        notebookList: document.getElementById('notebook-list'),
+        notebookClearBtn: document.getElementById('notebook-clear-btn'),
+        notebookCloseBtn: document.getElementById('notebook-close-btn'),
+        notebookReviewBtn: document.getElementById('notebook-review-btn'),
+        // Mazos propios
+        decksModal: document.getElementById('decks-modal'),
+        decksCountLine: document.getElementById('decks-count-line'),
+        deckModeSelect: document.getElementById('deck-mode-select'),
+        deckFileInput: document.getElementById('deck-file-input'),
+        downloadJsonTpl: document.getElementById('download-json-tpl'),
+        downloadCsvTpl: document.getElementById('download-csv-tpl'),
+        deckFeedback: document.getElementById('deck-feedback'),
+        manualQForm: document.getElementById('manual-q-form'),
+        customQuestionsList: document.getElementById('custom-questions-list'),
+        deckClearBtn: document.getElementById('deck-clear-btn'),
+        decksCloseBtn: document.getElementById('decks-close-btn'),
         // Toast & confeti
         wedgeToast: document.getElementById('wedge-toast'),
         confettiLayer: document.getElementById('confetti-layer')
@@ -690,6 +804,9 @@
       this.toastTimeout = null;
       this.stats = this.loadPrefs();
       this.returnModeAfterRules = null;
+      this.returnModeAfterNotebook = null;
+      this.returnModalAfterNotebook = null;
+      this.returnModeAfterDecks = null;
 
       this.init();
     }
@@ -700,6 +817,17 @@
       this.renderLegend();
       this.buildSvgBoard();
       this.renderDice(6);
+      this.populateFocusOptions();
+      this.populateNotebookFilter();
+      this.updateCustomDeckStatus();
+      this.updateNotebookBadge();
+      if (this.dom.autoSpeakToggle) {
+        this.dom.autoSpeakToggle.checked = Boolean(this.stats.autoSpeakExplanation);
+      }
+      if (!this.speechSupported) {
+        if (this.dom.speakBtn) this.dom.speakBtn.hidden = true;
+        if (this.dom.autoSpeakWrap) this.dom.autoSpeakWrap.hidden = true;
+      }
       this.renderSetupRows();
       this.bindEvents();
       this.setBodyState('title', 'roll');
@@ -715,9 +843,12 @@
           count: 2,
           requiredWedges: 6,
           timerSeconds: 30,
+          answerMode: 'test',
+          difficultyMode: 'all',
+          focusFilter: 'all',
           configs: [
-            { name: 'Jugador 1', isCpu: false },
-            { name: 'CPU Sofía', isCpu: true }
+            { name: 'Jugador 1', isCpu: false, difficultyPref: 'auto' },
+            { name: 'CPU Sofía', isCpu: true, difficultyPref: 'auto' }
           ]
         });
       } else {
@@ -740,6 +871,7 @@
       this.pendingTimers.forEach((id) => window.clearTimeout(id));
       this.pendingTimers.clear();
       this.stopQuestionTimer();
+      this.stopSpeech();
     }
 
     setBodyState(mode, phase) {
@@ -750,12 +882,29 @@
     }
 
     loadPrefs() {
+      const defaults = {
+        muted: false,
+        wins: 0,
+        savedGame: null,
+        missedNotebook: [],
+        customQuestions: [],
+        customDeckMode: 'merge',
+        autoSpeakExplanation: false
+      };
       try {
         const raw = window.localStorage.getItem(STORAGE_KEY);
-        if (!raw) return { muted: false, wins: 0, savedGame: null };
-        return JSON.parse(raw);
+        if (!raw) return defaults;
+        const parsed = JSON.parse(raw);
+        return {
+          ...defaults,
+          ...parsed,
+          missedNotebook: Array.isArray(parsed.missedNotebook) ? parsed.missedNotebook : [],
+          customQuestions: Array.isArray(parsed.customQuestions) ? parsed.customQuestions : [],
+          customDeckMode: parsed.customDeckMode === 'custom_only' ? 'custom_only' : 'merge',
+          autoSpeakExplanation: Boolean(parsed.autoSpeakExplanation)
+        };
       } catch {
-        return { muted: false, wins: 0, savedGame: null };
+        return defaults;
       }
     }
 
@@ -769,10 +918,13 @@
 
     persistActiveGame() {
       if (this.mode !== 'playing' && this.mode !== 'paused') return;
+      if (this.isReviewMode) return;
       if (!this.players || this.players.length === 0) return;
       this.stats.savedGame = {
         requiredWedges: this.requiredWedges,
         answerMode: this.answerMode,
+        difficultyMode: this.difficultyMode,
+        focusFilter: this.focusFilter,
         timerSeconds: this.timerSeconds,
         currentPlayerIndex: this.currentPlayerIndex,
         turnCount: this.turnCount,
@@ -788,7 +940,12 @@
           nodeId: p.nodeId,
           wedges: p.wedges.slice(),
           correct: p.correct,
-          answered: p.answered
+          answered: p.answered,
+          difficultyPref: p.difficultyPref || 'auto',
+          currentDiff: p.currentDiff || 'media',
+          streak: p.streak || 0,
+          missStreak: p.missStreak || 0,
+          catStats: p.catStats || {}
         }))
       };
       this.savePrefs();
@@ -798,6 +955,143 @@
       this.stats.savedGame = null;
       this.savePrefs();
       this.dom.resumeSavedBtn.hidden = true;
+    }
+
+    // -----------------------------------------------------------------------
+    // Auxiliares educativos: banco activo, enfoque, voz y cuaderno
+    // -----------------------------------------------------------------------
+
+    getActiveBank() {
+      return DATA.buildMergedBank(this.stats.customQuestions, this.stats.customDeckMode);
+    }
+
+    countBankQuestions(bank) {
+      return CATEGORIES.reduce((sum, cat) => sum + ((bank[cat.id] || []).length), 0);
+    }
+
+    populateFocusOptions() {
+      const sel = this.dom.setupFocus;
+      if (!sel) return;
+      const prev = sel.value || 'all';
+      sel.innerHTML = '';
+      sel.add(new Option('Todas las categorías', 'all'));
+
+      const catGroup = document.createElement('optgroup');
+      catGroup.label = 'Por categoría';
+      CATEGORIES.forEach((cat) => {
+        catGroup.appendChild(new Option(cat.name, `cat:${cat.id}`));
+      });
+      sel.appendChild(catGroup);
+
+      const topics = DATA.getAvailableTopics(this.getActiveBank());
+      if (topics.length > 0) {
+        const topicGroup = document.createElement('optgroup');
+        topicGroup.label = 'Por subtema';
+        topics.forEach((t) => {
+          topicGroup.appendChild(new Option(t, `topic:${t}`));
+        });
+        sel.appendChild(topicGroup);
+      }
+
+      if (Array.from(sel.options).some((o) => o.value === prev)) {
+        sel.value = prev;
+      } else {
+        sel.value = 'all';
+      }
+    }
+
+    populateNotebookFilter() {
+      const sel = this.dom.notebookFilter;
+      if (!sel) return;
+      sel.innerHTML = '';
+      sel.add(new Option('Todas', 'all'));
+      CATEGORIES.forEach((cat) => {
+        sel.add(new Option(cat.shortName, cat.id));
+      });
+    }
+
+    updateCustomDeckStatus() {
+      const customCount = this.stats.customQuestions.length;
+      const total = this.countBankQuestions(this.getActiveBank());
+      if (this.dom.customDeckStatus) {
+        if (customCount === 0) {
+          this.dom.customDeckStatus.textContent = `Mazo base: ${total} preguntas`;
+        } else if (this.stats.customDeckMode === 'custom_only') {
+          this.dom.customDeckStatus.textContent = `Solo mazo propio: ${customCount} preguntas`;
+        } else {
+          this.dom.customDeckStatus.textContent = `${total} preguntas (${customCount} propia${customCount === 1 ? '' : 's'})`;
+        }
+      }
+      if (this.dom.decksCountLine) {
+        this.dom.decksCountLine.textContent =
+          customCount === 0
+            ? 'Aún no hay preguntas propias. Importa un archivo JSON/CSV o añádelas aquí.'
+            : `${customCount} pregunta${customCount === 1 ? '' : 's'} propia${customCount === 1 ? '' : 's'} guardada${customCount === 1 ? '' : 's'} en este navegador.`;
+      }
+      if (this.dom.deckModeSelect) {
+        this.dom.deckModeSelect.value = this.stats.customDeckMode;
+      }
+    }
+
+    updateNotebookBadge() {
+      const pending = this.stats.missedNotebook.filter((item) => !item.mastered).length;
+      if (this.dom.notebookBadge) {
+        this.dom.notebookBadge.textContent = String(pending);
+        this.dom.notebookBadge.hidden = pending === 0;
+      }
+      if (this.dom.victoryReviewBtn) {
+        this.dom.victoryReviewBtn.hidden = pending === 0;
+        this.dom.victoryReviewBtn.textContent = `Repasar fallos (${pending})`;
+      }
+    }
+
+    stopSpeech() {
+      if (this.dom.speakBtn) this.dom.speakBtn.classList.remove('is-speaking');
+      if (!this.speechSupported) return;
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignorar errores de síntesis en navegadores restringidos
+      }
+    }
+
+    speakText(text) {
+      if (!this.speechSupported || !text) return;
+      this.stopSpeech();
+      try {
+        const utter = new window.SpeechSynthesisUtterance(String(text));
+        utter.lang = 'es-ES';
+        utter.rate = 0.98;
+        const voices = window.speechSynthesis.getVoices() || [];
+        const esVoice =
+          voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('es-es')) ||
+          voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('es'));
+        if (esVoice) utter.voice = esVoice;
+        if (this.dom.speakBtn) this.dom.speakBtn.classList.add('is-speaking');
+        utter.onend = () => {
+          if (this.dom.speakBtn) this.dom.speakBtn.classList.remove('is-speaking');
+        };
+        utter.onerror = () => {
+          if (this.dom.speakBtn) this.dom.speakBtn.classList.remove('is-speaking');
+        };
+        window.speechSynthesis.speak(utter);
+      } catch {
+        if (this.dom.speakBtn) this.dom.speakBtn.classList.remove('is-speaking');
+      }
+    }
+
+    speakCurrentQuestion() {
+      if (!this.activeQuestion) return;
+      const q = this.activeQuestion;
+      if (q.answered && q.explanation) {
+        this.speakText(q.explanation);
+        return;
+      }
+      let speech = `${q.question}`;
+      if (!q.useClassic && Array.isArray(q.options)) {
+        speech += '. Opciones: ' + q.options.map((o, i) => `${i + 1}, ${o}`).join('. ');
+      }
+      this.speakText(speech);
     }
 
     // -----------------------------------------------------------------------
@@ -1265,14 +1559,22 @@
         input.dataset.playerIdx = String(i);
 
         const roleSel = document.createElement('select');
-        roleSel.className = 'setup-select';
+        roleSel.className = 'setup-select setup-role-select';
         roleSel.setAttribute('aria-label', `Tipo del jugador ${i + 1}`);
         roleSel.dataset.playerIdx = String(i);
-        const optHuman = new Option('Humano', 'human');
-        const optCpu = new Option('CPU (IA)', 'cpu');
-        roleSel.add(optHuman);
-        roleSel.add(optCpu);
+        roleSel.add(new Option('Humano', 'human'));
+        roleSel.add(new Option('CPU (IA)', 'cpu'));
         roleSel.value = i === 1 && count === 2 ? 'cpu' : 'human';
+
+        const diffSel = document.createElement('select');
+        diffSel.className = 'setup-select setup-diff-select';
+        diffSel.setAttribute('aria-label', `Dificultad del jugador ${i + 1}`);
+        diffSel.dataset.playerIdx = String(i);
+        diffSel.add(new Option('Auto', 'auto'));
+        diffSel.add(new Option('Fácil', 'fácil'));
+        diffSel.add(new Option('Media', 'media'));
+        diffSel.add(new Option('Difícil', 'difícil'));
+        diffSel.value = 'auto';
 
         roleSel.addEventListener('change', () => {
           if (roleSel.value === 'cpu' && input.value.startsWith('Jugador')) {
@@ -1285,6 +1587,7 @@
         row.appendChild(idx);
         row.appendChild(input);
         row.appendChild(roleSel);
+        row.appendChild(diffSel);
         this.dom.setupPlayers.appendChild(row);
       }
     }
@@ -1294,25 +1597,48 @@
       const requiredWedges = Number(this.dom.setupMode.value) || 6;
       const timerSeconds = Number(this.dom.setupTimer.value);
       const answerMode = this.dom.setupAnswerMode?.value === 'classic' ? 'classic' : 'test';
+      const difficultyMode = this.dom.setupDifficulty?.value || 'all';
+      const focusFilter = this.dom.setupFocus?.value || 'all';
       const inputs = this.dom.setupPlayers.querySelectorAll('input');
-      const selects = this.dom.setupPlayers.querySelectorAll('select');
+      const roleSelects = this.dom.setupPlayers.querySelectorAll('.setup-role-select');
+      const diffSelects = this.dom.setupPlayers.querySelectorAll('.setup-diff-select');
       const configs = [];
       for (let i = 0; i < count; i++) {
         const rawName = (inputs[i]?.value || '').trim();
-        const isCpu = selects[i]?.value === 'cpu';
+        const isCpu = roleSelects[i]?.value === 'cpu';
+        const difficultyPref = diffSelects[i]?.value || 'auto';
         configs.push({
           name: rawName || (isCpu ? `CPU ${i + 1}` : DEFAULT_NAMES[i]),
-          isCpu
+          isCpu,
+          difficultyPref
         });
       }
-      return { count, requiredWedges, timerSeconds, answerMode, configs };
+      return { count, requiredWedges, timerSeconds, answerMode, difficultyMode, focusFilter, configs };
+    }
+
+    createPlayerCatStats() {
+      const out = {};
+      CATEGORIES.forEach((c) => {
+        out[c.id] = { correct: 0, answered: 0 };
+      });
+      return out;
     }
 
     startNewGame(config) {
+      const activeBank = this.getActiveBank();
+      if (this.countBankQuestions(activeBank) === 0) {
+        this.showToast('El mazo propio está vacío. Añade preguntas o combina con las 500 base.');
+        this.openDecksModal();
+        return;
+      }
+
       this.clearScheduledTimers();
-      this.deck = DATA.createQuestionDeck();
+      this.isReviewMode = false;
+      this.deck = DATA.createQuestionDeck(undefined, null, activeBank);
       this.requiredWedges = config.requiredWedges;
       this.answerMode = config.answerMode === 'classic' ? 'classic' : 'test';
+      this.difficultyMode = config.difficultyMode || 'all';
+      this.focusFilter = config.focusFilter || 'all';
       this.timerSeconds = config.timerSeconds;
       this.players = config.configs.map((c, idx) => ({
         id: idx,
@@ -1322,7 +1648,17 @@
         nodeId: 'hub',
         wedges: [],
         correct: 0,
-        answered: 0
+        answered: 0,
+        difficultyPref: c.difficultyPref || 'auto',
+        currentDiff:
+          c.difficultyPref && c.difficultyPref !== 'auto'
+            ? c.difficultyPref
+            : this.difficultyMode === 'fácil' || this.difficultyMode === 'difícil'
+              ? this.difficultyMode
+              : 'media',
+        streak: 0,
+        missStreak: 0,
+        catStats: this.createPlayerCatStats()
       }));
       this.currentPlayerIndex = 0;
       this.turnCount = 1;
@@ -1345,11 +1681,23 @@
       const saved = this.stats.savedGame;
       if (!saved || !Array.isArray(saved.players) || saved.players.length === 0) return;
       this.clearScheduledTimers();
-      this.deck = DATA.createQuestionDeck(undefined, saved.usedQuestionIds || null);
+      this.isReviewMode = false;
+      const activeBank = this.getActiveBank();
+      this.deck = DATA.createQuestionDeck(undefined, saved.usedQuestionIds || null, activeBank);
       this.requiredWedges = saved.requiredWedges || 6;
       this.answerMode = saved.answerMode === 'classic' ? 'classic' : 'test';
+      this.difficultyMode = saved.difficultyMode || 'all';
+      this.focusFilter = saved.focusFilter || 'all';
       this.timerSeconds = saved.timerSeconds !== undefined ? saved.timerSeconds : 30;
-      this.players = saved.players;
+      this.players = saved.players.map((p, idx) => ({
+        ...p,
+        color: p.color || PLAYER_COLORS[idx],
+        difficultyPref: p.difficultyPref || 'auto',
+        currentDiff: p.currentDiff || 'media',
+        streak: p.streak || 0,
+        missStreak: p.missStreak || 0,
+        catStats: p.catStats || this.createPlayerCatStats()
+      }));
       this.currentPlayerIndex = saved.currentPlayerIndex % this.players.length;
       this.turnCount = saved.turnCount || 1;
       this.startTimeMs = saved.startTimeMs || Date.now();
@@ -1722,41 +2070,127 @@
     // Modal de Pregunta y Evaluación
     // -----------------------------------------------------------------------
 
-    openQuestionModal(categoryId, isHq, isFinal) {
-      const player = this.getCurrentPlayer();
-      const cat = CATEGORY_MAP[categoryId];
-      const q = this.deck.draw(categoryId);
-      const useClassic = this.answerMode === 'classic' && !player.isCpu;
+    resolvePreferredDifficulty(player) {
+      if (player && player.difficultyPref && player.difficultyPref !== 'auto') {
+        return player.difficultyPref;
+      }
+      if (this.difficultyMode === 'adaptive') {
+        return (player && player.currentDiff) || 'media';
+      }
+      if (this.difficultyMode === 'fácil' || this.difficultyMode === 'media' || this.difficultyMode === 'difícil') {
+        return this.difficultyMode;
+      }
+      return null;
+    }
+
+    openQuestionModal(categoryId, isHq, isFinal, reviewEntry) {
+      this.stopSpeech();
+      const inReview = Boolean(reviewEntry);
+      const player = inReview
+        ? { name: 'Repaso personal', isCpu: false, streak: 0, catStats: {} }
+        : this.getCurrentPlayer();
+
+      let effectiveCatId = categoryId;
+      let topicFilter = null;
+      if (!inReview && !isHq && !isFinal && this.focusFilter && this.focusFilter !== 'all') {
+        if (this.focusFilter.startsWith('cat:')) {
+          effectiveCatId = this.focusFilter.slice(4);
+        } else if (this.focusFilter.startsWith('topic:')) {
+          topicFilter = this.focusFilter.slice(6);
+        }
+      }
+
+      let q;
+      if (inReview) {
+        const indexed = reviewEntry.options.map((text, idx) => ({
+          text,
+          isCorrect: idx === reviewEntry.answerIndex
+        }));
+        const shuffled = DATA.shuffleArray(indexed);
+        q = {
+          id: reviewEntry.id,
+          categoryId: reviewEntry.categoryId,
+          difficulty: reviewEntry.difficulty || 'media',
+          topic: reviewEntry.topic || DATA.inferQuestionTopic(reviewEntry.categoryId, reviewEntry),
+          question: reviewEntry.question,
+          options: shuffled.map((o) => o.text),
+          answerIndex: shuffled.findIndex((o) => o.isCorrect),
+          explanation: reviewEntry.explanation || `Respuesta correcta: ${reviewEntry.correctAnswer}.`,
+          clue: reviewEntry.clue || DATA.generateClue(reviewEntry),
+          isCustom: Boolean(reviewEntry.isCustom)
+        };
+      } else {
+        q = this.deck.draw(effectiveCatId, {
+          preferredDifficulty: this.resolvePreferredDifficulty(player),
+          topicFilter
+        });
+      }
+
+      const cat = CATEGORY_MAP[q.categoryId] || CATEGORY_MAP[categoryId] || CATEGORIES[0];
+      const useClassic = !inReview && this.answerMode === 'classic' && !player.isCpu;
 
       this.activeQuestion = {
         ...q,
-        isHq,
-        isFinal,
+        isHq: inReview ? false : isHq,
+        isFinal: inReview ? false : isFinal,
+        isReview: inReview,
         useClassic,
         revealed: false,
         answered: false,
         correct: false,
+        usedHint: false,
         awardedWedge: false
       };
 
-      this.setBodyState('playing', 'question');
-      this.updateRollButton();
+      if (inReview) {
+        this.setBodyState(this.returnModeAfterNotebook || 'title', 'question');
+      } else {
+        this.setBodyState('playing', 'question');
+        this.updateRollButton();
+      }
 
       this.dom.questionBanner.style.background = cat.color;
       this.dom.questionBanner.style.color = cat.textColor;
       this.dom.questionCatIcon.innerHTML = '';
       this.dom.questionCatIcon.appendChild(createIconSvg(cat.iconPath));
-      this.dom.questionCatKicker.textContent = isFinal
-        ? 'Pregunta Final · Centro'
-        : isHq
-          ? 'Casilla de Quesito'
-          : useClassic
-            ? 'Clásico de mesa'
-            : 'Pregunta de categoría';
+      this.dom.questionCatKicker.textContent = inReview
+        ? `Repaso espaciado (${this.reviewIndex + 1}/${this.reviewQueue.length})`
+        : isFinal
+          ? 'Pregunta Final · Centro'
+          : isHq
+            ? 'Casilla de Quesito'
+            : useClassic
+              ? 'Clásico de mesa'
+              : 'Pregunta de categoría';
       this.dom.questionCatName.textContent = cat.name;
 
-      this.dom.questionPlayerLine.innerHTML = `Responde: <strong>${player.name}</strong>${player.isCpu ? ' (CPU)' : ''}`;
+      // Insignias educativas: dificultad, subtema, racha y modo repaso
+      const diffKey = q.difficulty
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+      this.dom.questionDiffBadge.textContent =
+        q.difficulty.charAt(0).toUpperCase() + q.difficulty.slice(1);
+      this.dom.questionDiffBadge.className = `meta-tag meta-tag--diff is-${diffKey}`;
+      this.dom.questionTopicBadge.textContent = q.topic || 'Cultura general';
+      const showStreak = !inReview && !player.isCpu && (player.streak || 0) >= 2;
+      this.dom.questionStreakBadge.hidden = !showStreak;
+      if (showStreak) {
+        this.dom.questionStreakBadge.textContent = `Racha: ${player.streak}`;
+      }
+      this.dom.questionReviewBadge.hidden = !inReview;
+
+      this.dom.questionPlayerLine.innerHTML = inReview
+        ? 'Responde correctamente para marcar esta pregunta como <strong>dominada</strong>.'
+        : `Responde: <strong>${player.name}</strong>${player.isCpu ? ' (CPU)' : ''}`;
       this.dom.questionText.textContent = q.question;
+
+      // Reiniciar pista educativa
+      this.dom.hintBtn.hidden = player.isCpu;
+      this.dom.hintBtn.disabled = false;
+      this.dom.hintBox.hidden = true;
+      this.dom.hintBox.textContent = '';
+
       this.dom.questionFeedback.hidden = true;
       this.dom.questionFeedback.className = 'question-feedback';
       this.dom.questionContinueBtn.hidden = true;
@@ -1795,14 +2229,18 @@
         });
       }
 
-      // Temporizador visual con anillo SVG
-      this.startQuestionTimer();
+      // En Modo Repaso no hay presión de reloj
+      if (inReview) {
+        this.stopQuestionTimer();
+        this.dom.timerRingWrap.style.display = 'none';
+      } else {
+        this.startQuestionTimer();
+      }
       this.openModal(this.dom.questionModal);
 
-      if (player.isCpu) {
+      if (player.isCpu && !inReview) {
         this.schedule(() => {
           if (this.mode !== 'playing' || !this.activeQuestion || this.activeQuestion.answered) return;
-          // CPU tiene ~62% de acierto para partidas emocionantes y justas
           const knows = Math.random() < 0.62;
           let choice = q.answerIndex;
           if (!knows) {
@@ -1814,11 +2252,36 @@
       }
     }
 
+    useHint() {
+      if (!this.activeQuestion || this.activeQuestion.answered || this.activeQuestion.usedHint) return;
+      const q = this.activeQuestion;
+      q.usedHint = true;
+      this.sound.playClick();
+      this.dom.hintBtn.disabled = true;
+      this.dom.hintBox.textContent = q.clue || DATA.generateClue(q);
+      this.dom.hintBox.hidden = false;
+
+      // En modo Test (4 opciones), además elimina 2 opciones incorrectas (50/50)
+      if (!q.useClassic) {
+        const wrongIndices = [0, 1, 2, 3].filter((i) => i !== q.answerIndex);
+        const toEliminate = DATA.shuffleArray(wrongIndices).slice(0, 2);
+        const btns = this.dom.optionsList.querySelectorAll('.option-btn');
+        toEliminate.forEach((idx) => {
+          const btn = btns[idx];
+          if (btn) {
+            btn.disabled = true;
+            btn.classList.add('is-eliminated');
+          }
+        });
+      }
+    }
+
     revealClassicAnswer() {
       if (!this.activeQuestion || !this.activeQuestion.useClassic || this.activeQuestion.answered) return;
       this.stopQuestionTimer();
       this.sound.playClick();
       this.activeQuestion.revealed = true;
+      this.dom.hintBtn.disabled = true;
       this.dom.classicRevealBtn.hidden = true;
       this.dom.classicRevealedBox.hidden = false;
       this.dom.classicJudgeRow.hidden = false;
@@ -1877,10 +2340,15 @@
 
     submitAnswer(selectedIndex, isCpuPick = false) {
       if (!this.activeQuestion || this.activeQuestion.answered) return;
+      if (selectedIndex >= 0 && !isCpuPick) {
+        const btns = this.dom.optionsList.querySelectorAll('.option-btn');
+        if (btns[selectedIndex] && btns[selectedIndex].disabled) return;
+      }
       this.stopQuestionTimer();
 
       const q = this.activeQuestion;
       const isCorrect = selectedIndex === q.answerIndex;
+      this.dom.hintBtn.disabled = true;
 
       const optionBtns = this.dom.optionsList.querySelectorAll('.option-btn');
       optionBtns.forEach((btn, idx) => {
@@ -1893,20 +2361,131 @@
       this.finalizeQuestionResult(isCorrect, { timedOut: selectedIndex === -1 });
     }
 
+    recordMissedQuestion(q) {
+      const list = this.stats.missedNotebook;
+      const existing = list.find((item) => item.id === q.id);
+      if (existing) {
+        existing.missedCount = (existing.missedCount || 1) + 1;
+        existing.lastMissedAt = Date.now();
+        existing.mastered = false;
+      } else {
+        list.unshift({
+          id: q.id,
+          categoryId: q.categoryId,
+          difficulty: q.difficulty || 'media',
+          topic: q.topic || DATA.inferQuestionTopic(q.categoryId, q),
+          question: q.question,
+          options: q.options.slice(),
+          answerIndex: q.answerIndex,
+          correctAnswer: q.options[q.answerIndex],
+          explanation: q.explanation,
+          clue: q.clue || DATA.generateClue(q),
+          isCustom: Boolean(q.isCustom),
+          missedCount: 1,
+          lastMissedAt: Date.now(),
+          mastered: false
+        });
+      }
+      // Limitar a 120 entradas para mantener localStorage ligero
+      if (list.length > 120) list.length = 120;
+      this.savePrefs();
+      this.updateNotebookBadge();
+    }
+
+    markNotebookMastered(questionId) {
+      const entry = this.stats.missedNotebook.find((item) => item.id === questionId);
+      if (entry && !entry.mastered) {
+        entry.mastered = true;
+        this.savePrefs();
+        this.updateNotebookBadge();
+        return true;
+      }
+      return false;
+    }
+
     finalizeQuestionResult(isCorrect, meta = {}) {
       const q = this.activeQuestion;
-      const player = this.getCurrentPlayer();
       q.answered = true;
       q.correct = isCorrect;
 
-      player.answered += 1;
-      if (isCorrect) player.correct += 1;
-
-      this.setBodyState('playing', 'feedback');
+      let heading = '';
       this.dom.questionFeedback.hidden = false;
       this.dom.questionFeedback.className = 'question-feedback';
 
-      let heading = '';
+      if (q.isReview) {
+        this.phase = 'feedback';
+        document.body.dataset.phase = 'feedback';
+        if (isCorrect) {
+          this.markNotebookMastered(q.id);
+          this.reviewMasteredCount += 1;
+          heading = '¡Dominada! Esta pregunta se marca como aprendida en tu cuaderno.';
+          this.sound.playCorrect();
+          this.dom.questionFeedback.classList.add('is-correct');
+        } else {
+          this.recordMissedQuestion(q);
+          heading = `Seguirá en repaso. La respuesta correcta era: ${q.options[q.answerIndex]}.`;
+          this.sound.playWrong();
+          this.dom.questionFeedback.classList.add('is-wrong');
+        }
+        this.dom.questionFeedback.innerHTML = '';
+        const h = document.createElement('div');
+        h.className = 'feedback-heading';
+        h.textContent = heading;
+        this.dom.questionFeedback.appendChild(h);
+        const exp = document.createElement('div');
+        exp.textContent = q.explanation;
+        this.dom.questionFeedback.appendChild(exp);
+
+        if (this.stats.autoSpeakExplanation && this.speechSupported) {
+          this.speakText(q.explanation);
+        }
+
+        this.dom.questionContinueBtn.hidden = false;
+        this.dom.questionContinueBtn.textContent =
+          this.reviewIndex + 1 < this.reviewQueue.length ? 'Siguiente repaso' : 'Finalizar repaso';
+        this.dom.questionContinueBtn.focus();
+        return;
+      }
+
+      const player = this.getCurrentPlayer();
+      player.answered += 1;
+      if (isCorrect) player.correct += 1;
+
+      if (!player.catStats) player.catStats = this.createPlayerCatStats();
+      if (!player.catStats[q.categoryId]) player.catStats[q.categoryId] = { correct: 0, answered: 0 };
+      player.catStats[q.categoryId].answered += 1;
+      if (isCorrect) player.catStats[q.categoryId].correct += 1;
+
+      // Racha y dificultad adaptativa
+      if (isCorrect) {
+        player.streak = q.usedHint ? 0 : (player.streak || 0) + 1;
+        player.missStreak = 0;
+      } else {
+        player.streak = 0;
+        player.missStreak = (player.missStreak || 0) + 1;
+      }
+
+      let adaptiveNote = '';
+      if (this.difficultyMode === 'adaptive' && (!player.difficultyPref || player.difficultyPref === 'auto')) {
+        const prevDiff = player.currentDiff || 'media';
+        const nextDiff = getNextAdaptiveDifficulty(prevDiff, player.streak, player.missStreak, q.usedHint);
+        if (nextDiff !== prevDiff) {
+          player.currentDiff = nextDiff;
+          adaptiveNote = `Nivel adaptativo ajustado a ${nextDiff}.`;
+        }
+      }
+
+      // Cuaderno de fallos para jugadores humanos
+      if (!player.isCpu) {
+        if (!isCorrect) {
+          this.recordMissedQuestion(q);
+        } else {
+          this.markNotebookMastered(q.id);
+        }
+      }
+
+      this.setBodyState('playing', 'feedback');
+
       if (isCorrect) {
         const cat = CATEGORY_MAP[q.categoryId];
         if (q.isFinal) {
@@ -1943,6 +2522,17 @@
         exp.textContent = q.explanation;
         this.dom.questionFeedback.appendChild(exp);
       }
+      if (adaptiveNote) {
+        const noteEl = document.createElement('div');
+        noteEl.style.fontWeight = '700';
+        noteEl.style.fontSize = '0.8rem';
+        noteEl.textContent = adaptiveNote;
+        this.dom.questionFeedback.appendChild(noteEl);
+      }
+
+      if (this.stats.autoSpeakExplanation && this.speechSupported && !player.isCpu) {
+        this.speakText(q.explanation);
+      }
 
       this.renderTokens();
       this.updateHUD();
@@ -1963,8 +2553,31 @@
 
     afterQuestionContinue() {
       if (!this.activeQuestion) return;
+      this.stopSpeech();
       const q = this.activeQuestion;
       this.activeQuestion = null;
+
+      if (q.isReview) {
+        this.reviewIndex += 1;
+        if (this.reviewIndex < this.reviewQueue.length) {
+          this.openQuestionModal(this.reviewQueue[this.reviewIndex].categoryId, false, false, this.reviewQueue[this.reviewIndex]);
+          return;
+        }
+        const mastered = this.reviewMasteredCount;
+        const total = this.reviewQueue.length;
+        this.isReviewMode = false;
+        this.reviewQueue = [];
+        this.closeModal(this.dom.questionModal);
+        this.showToast(`Repaso completado: ${mastered}/${total} dominadas`);
+        this.setBodyState(this.returnModeAfterNotebook || 'title', 'roll');
+        if (this.returnModalAfterNotebook) {
+          this.openModal(this.returnModalAfterNotebook);
+        }
+        this.returnModalAfterNotebook = null;
+        this.returnModeAfterNotebook = null;
+        return;
+      }
+
       this.closeModal(this.dom.questionModal);
 
       if (q.isFinal && q.correct) {
@@ -2024,6 +2637,9 @@
         this.dom.victoryStats.appendChild(tile);
       });
 
+      this.renderCategoryStatsPanel();
+      this.updateNotebookBadge();
+
       const sorted = this.players.slice().sort((a, b) => {
         if (b.wedges.length !== a.wedges.length) return b.wedges.length - a.wedges.length;
         return b.correct - a.correct;
@@ -2049,8 +2665,373 @@
       this.openModal(this.dom.victoryModal);
     }
 
+    renderCategoryStatsPanel() {
+      const container = this.dom.victoryCatStats;
+      if (!container) return;
+      container.innerHTML = '';
+      const summary = computeCategorySummary(this.players, CATEGORIES);
+      const title = document.createElement('h3');
+      title.className = 'cat-stats-title';
+      title.textContent = summary.isHumanScope
+        ? 'Precisión por categoría (jugadores humanos)'
+        : 'Precisión por categoría';
+      container.appendChild(title);
+
+      summary.rows.forEach((row) => {
+        const r = document.createElement('div');
+        r.className = 'cat-stat-row';
+
+        const nm = document.createElement('span');
+        nm.className = 'cat-stat-name';
+        nm.textContent = row.name;
+
+        const barBg = document.createElement('div');
+        barBg.className = 'cat-stat-bar-bg';
+        const barFill = document.createElement('div');
+        barFill.className = 'cat-stat-bar-fill';
+        barFill.style.width = `${row.accuracy !== null ? row.accuracy : 0}%`;
+        barFill.style.background = row.color;
+        barBg.appendChild(barFill);
+
+        const val = document.createElement('span');
+        val.className = 'cat-stat-val tabular';
+        val.textContent = row.answered > 0 ? `${row.accuracy}% (${row.correct}/${row.answered})` : '—';
+
+        r.appendChild(nm);
+        r.appendChild(barBg);
+        r.appendChild(val);
+        container.appendChild(r);
+      });
+
+      if (summary.strongest || summary.weakest) {
+        const insight = document.createElement('p');
+        insight.className = 'cat-stat-insight';
+        const parts = [];
+        if (summary.strongest) {
+          parts.push(`Punto fuerte: <strong>${summary.strongest.fullName}</strong> (${summary.strongest.accuracy}%).`);
+        }
+        if (summary.weakest) {
+          parts.push(`A repasar: <strong>${summary.weakest.fullName}</strong> (${summary.weakest.accuracy}%).`);
+        }
+        insight.innerHTML = parts.join(' ');
+        container.appendChild(insight);
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // Cuaderno de fallos (Repaso espaciado)
+    // -----------------------------------------------------------------------
+
+    openNotebookModal() {
+      this.stopSpeech();
+      this.returnModeAfterNotebook = this.mode;
+      this.returnModalAfterNotebook = this.dom.victoryModal.classList.contains('is-open')
+        ? this.dom.victoryModal
+        : this.dom.titleModal.classList.contains('is-open')
+          ? this.dom.titleModal
+          : null;
+      if (this.mode === 'playing') {
+        this.setBodyState('paused');
+      }
+      if (this.returnModalAfterNotebook) {
+        this.closeModal(this.returnModalAfterNotebook);
+      }
+      this.renderNotebookList();
+      this.openModal(this.dom.notebookModal);
+    }
+
+    closeNotebookModal() {
+      this.closeModal(this.dom.notebookModal);
+      if (this.returnModeAfterNotebook === 'playing') {
+        this.setBodyState('playing');
+      }
+      if (this.returnModalAfterNotebook) {
+        this.openModal(this.returnModalAfterNotebook);
+      }
+      this.returnModalAfterNotebook = null;
+      this.returnModeAfterNotebook = null;
+    }
+
+    renderNotebookList() {
+      const filterCat = this.dom.notebookFilter ? this.dom.notebookFilter.value : 'all';
+      const all = this.stats.missedNotebook || [];
+      const pending = all.filter((item) => !item.mastered);
+      const filtered = filterCat === 'all' ? all : all.filter((item) => item.categoryId === filterCat);
+      const filteredPending = pending.filter((item) => filterCat === 'all' || item.categoryId === filterCat);
+
+      this.dom.notebookSummary.textContent =
+        all.length === 0
+          ? 'No tienes fallos pendientes. ¡Buen trabajo!'
+          : `${pending.length} pendiente${pending.length === 1 ? '' : 's'} de repaso · ${all.length - pending.length} dominada${all.length - pending.length === 1 ? '' : 's'}.`;
+
+      this.dom.notebookReviewBtn.disabled = filteredPending.length === 0;
+      this.dom.notebookReviewBtn.textContent =
+        filteredPending.length > 0 ? `Modo Repaso (${filteredPending.length})` : 'Sin pendientes';
+      this.dom.notebookClearBtn.disabled = all.length === 0;
+
+      this.dom.notebookList.innerHTML = '';
+      if (filtered.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'notebook-empty';
+        empty.textContent =
+          all.length === 0
+            ? 'Cada pregunta que falles en una partida se guardará aquí para repasarla sin presión de reloj.'
+            : 'No hay preguntas registradas en esta categoría.';
+        this.dom.notebookList.appendChild(empty);
+        return;
+      }
+
+      filtered.forEach((item) => {
+        const cat = CATEGORY_MAP[item.categoryId] || CATEGORIES[0];
+        const card = document.createElement('div');
+        card.className = `notebook-item${item.mastered ? ' is-mastered' : ''}`;
+        card.style.borderLeftColor = cat.color;
+
+        const head = document.createElement('div');
+        head.className = 'notebook-item-head';
+        const meta = document.createElement('span');
+        meta.className = 'notebook-item-meta';
+        meta.textContent = `${cat.shortName} · ${item.topic || 'General'} · ${item.mastered ? 'Dominada' : `Fallos: ${item.missedCount || 1}`}`;
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'notebook-del-btn';
+        del.textContent = 'Quitar';
+        del.addEventListener('click', () => {
+          this.stats.missedNotebook = this.stats.missedNotebook.filter((x) => x.id !== item.id);
+          this.savePrefs();
+          this.updateNotebookBadge();
+          this.renderNotebookList();
+        });
+        head.appendChild(meta);
+        head.appendChild(del);
+
+        const qEl = document.createElement('div');
+        qEl.className = 'notebook-item-q';
+        qEl.textContent = item.question;
+
+        const aEl = document.createElement('div');
+        aEl.className = 'notebook-item-a';
+        aEl.textContent = `Respuesta: ${item.correctAnswer}`;
+
+        const expEl = document.createElement('div');
+        expEl.className = 'notebook-item-exp';
+        expEl.textContent = item.explanation;
+
+        card.appendChild(head);
+        card.appendChild(qEl);
+        card.appendChild(aEl);
+        card.appendChild(expEl);
+        this.dom.notebookList.appendChild(card);
+      });
+    }
+
+    startReviewMode() {
+      const filterCat = this.dom.notebookFilter ? this.dom.notebookFilter.value : 'all';
+      const pending = (this.stats.missedNotebook || []).filter(
+        (item) => !item.mastered && (filterCat === 'all' || item.categoryId === filterCat)
+      );
+      if (pending.length === 0) return;
+      this.reviewQueue = DATA.shuffleArray(pending);
+      this.reviewIndex = 0;
+      this.reviewMasteredCount = 0;
+      this.isReviewMode = true;
+      this.closeModal(this.dom.notebookModal);
+      this.openQuestionModal(this.reviewQueue[0].categoryId, false, false, this.reviewQueue[0]);
+    }
+
+    // -----------------------------------------------------------------------
+    // Mazos propios (JSON / CSV + formulario manual)
+    // -----------------------------------------------------------------------
+
+    openDecksModal() {
+      this.returnModeAfterDecks = this.mode;
+      this.closeModal(this.dom.titleModal);
+      this.setDeckFeedback('', false);
+      this.updateCustomDeckStatus();
+      this.renderCustomQuestionsList();
+      this.openModal(this.dom.decksModal);
+    }
+
+    closeDecksModal() {
+      this.closeModal(this.dom.decksModal);
+      this.populateFocusOptions();
+      this.updateCustomDeckStatus();
+      if (this.returnModeAfterDecks === 'title') {
+        this.openModal(this.dom.titleModal);
+      }
+      this.returnModeAfterDecks = null;
+    }
+
+    setDeckFeedback(msg, isError) {
+      if (!this.dom.deckFeedback) return;
+      if (!msg) {
+        this.dom.deckFeedback.hidden = true;
+        this.dom.deckFeedback.textContent = '';
+        return;
+      }
+      this.dom.deckFeedback.hidden = false;
+      this.dom.deckFeedback.textContent = msg;
+      this.dom.deckFeedback.className = `deck-feedback${isError ? ' is-error' : ''}`;
+    }
+
+    handleDeckFileImport(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const text = String(reader.result || '');
+          const isCsv = file.name.toLowerCase().endsWith('.csv') || (!text.trim().startsWith('[') && !text.trim().startsWith('{'));
+          const imported = isCsv
+            ? DATA.parseCustomQuestionsCsv(text)
+            : DATA.parseCustomQuestionsJson(text);
+          this.stats.customQuestions = this.stats.customQuestions.concat(imported);
+          this.savePrefs();
+          this.populateFocusOptions();
+          this.updateCustomDeckStatus();
+          this.renderCustomQuestionsList();
+          this.setDeckFeedback(`Se importaron ${imported.length} pregunta${imported.length === 1 ? '' : 's'} correctamente.`, false);
+        } catch (err) {
+          this.setDeckFeedback(err.message || 'No se pudo leer el archivo.', true);
+        } finally {
+          if (this.dom.deckFileInput) this.dom.deckFileInput.value = '';
+        }
+      };
+      reader.onerror = () => {
+        this.setDeckFeedback('Error al leer el archivo local.', true);
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    handleManualQuestionSubmit(e) {
+      e.preventDefault();
+      try {
+        const raw = {
+          category: document.getElementById('mq-cat').value,
+          difficulty: document.getElementById('mq-diff').value,
+          topic: document.getElementById('mq-topic').value,
+          question: document.getElementById('mq-question').value,
+          options: [
+            document.getElementById('mq-opt-0').value,
+            document.getElementById('mq-opt-1').value,
+            document.getElementById('mq-opt-2').value,
+            document.getElementById('mq-opt-3').value
+          ],
+          answerIndex: Number(document.getElementById('mq-answer').value),
+          explanation: document.getElementById('mq-explanation').value,
+          hint: document.getElementById('mq-hint').value
+        };
+        const item = DATA.validateCustomItem(raw, this.stats.customQuestions.length);
+        this.stats.customQuestions.unshift(item);
+        this.savePrefs();
+        this.dom.manualQForm.reset();
+        this.populateFocusOptions();
+        this.updateCustomDeckStatus();
+        this.renderCustomQuestionsList();
+        this.setDeckFeedback('Pregunta añadida al mazo propio.', false);
+      } catch (err) {
+        this.setDeckFeedback(err.message || 'Revisa los campos de la pregunta.', true);
+      }
+    }
+
+    downloadTemplate(format) {
+      let content;
+      let filename;
+      let mime;
+      if (format === 'csv') {
+        content = [
+          'categoria,pregunta,opcion1,opcion2,opcion3,opcion4,respuesta,explicacion,dificultad,subtema,pista',
+          '"Geografía","¿Cuál es la capital de Portugal?","Oporto","Lisboa","Braga","Coímbra",2,"Lisboa es la capital y ciudad más poblada de Portugal.","fácil","Capitales y ciudades","Ciudad junto al río Tajo."'
+        ].join('\n');
+        filename = 'plantilla_trivial.csv';
+        mime = 'text/csv;charset=utf-8';
+      } else {
+        content = JSON.stringify(
+          [
+            {
+              category: 'geography',
+              difficulty: 'fácil',
+              topic: 'Capitales y ciudades',
+              question: '¿Cuál es la capital de Portugal?',
+              options: ['Oporto', 'Lisboa', 'Braga', 'Coímbra'],
+              answerIndex: 1,
+              explanation: 'Lisboa es la capital y ciudad más poblada de Portugal.',
+              hint: 'Ciudad junto al río Tajo.'
+            }
+          ],
+          null,
+          2
+        );
+        filename = 'plantilla_trivial.json';
+        mime = 'application/json;charset=utf-8';
+      }
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    renderCustomQuestionsList() {
+      const container = this.dom.customQuestionsList;
+      if (!container) return;
+      const list = this.stats.customQuestions || [];
+      this.dom.deckClearBtn.disabled = list.length === 0;
+      container.innerHTML = '';
+
+      if (list.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'notebook-empty';
+        empty.textContent = 'Sin preguntas propias todavía. Puedes importar un JSON/CSV o usar el formulario superior.';
+        container.appendChild(empty);
+        return;
+      }
+
+      list.forEach((item) => {
+        const cat = CATEGORY_MAP[item.categoryId] || CATEGORIES[0];
+        const card = document.createElement('div');
+        card.className = 'notebook-item';
+        card.style.borderLeftColor = cat.color;
+
+        const head = document.createElement('div');
+        head.className = 'notebook-item-head';
+        const meta = document.createElement('span');
+        meta.className = 'notebook-item-meta';
+        meta.textContent = `${cat.shortName} · ${item.difficulty} · ${item.topic || 'Propio'}`;
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'notebook-del-btn';
+        del.textContent = 'Eliminar';
+        del.addEventListener('click', () => {
+          this.stats.customQuestions = this.stats.customQuestions.filter((x) => x.id !== item.id);
+          this.savePrefs();
+          this.populateFocusOptions();
+          this.updateCustomDeckStatus();
+          this.renderCustomQuestionsList();
+        });
+        head.appendChild(meta);
+        head.appendChild(del);
+
+        const qEl = document.createElement('div');
+        qEl.className = 'notebook-item-q';
+        qEl.textContent = item.question;
+        const aEl = document.createElement('div');
+        aEl.className = 'notebook-item-a';
+        aEl.textContent = `Correcta: ${item.options[item.answerIndex]}`;
+
+        card.appendChild(head);
+        card.appendChild(qEl);
+        card.appendChild(aEl);
+        container.appendChild(card);
+      });
+    }
+
     togglePause() {
       if (this.mode === 'playing') {
+        this.stopSpeech();
         this.setBodyState('paused');
         this.openModal(this.dom.pauseModal);
       } else if (this.mode === 'paused') {
@@ -2062,6 +3043,7 @@
     openRules() {
       this.returnModeAfterRules = this.mode;
       if (this.mode === 'playing') {
+        this.stopSpeech();
         this.setBodyState('paused');
       }
       this.openModal(this.dom.rulesModal);
@@ -2205,14 +3187,19 @@
     }
 
     closeAllModals() {
+      this.stopSpeech();
       [
         this.dom.titleModal,
         this.dom.questionModal,
         this.dom.hubModal,
         this.dom.pauseModal,
         this.dom.rulesModal,
-        this.dom.victoryModal
-      ].forEach((m) => this.closeModal(m));
+        this.dom.victoryModal,
+        this.dom.notebookModal,
+        this.dom.decksModal
+      ].forEach((m) => {
+        if (m) this.closeModal(m);
+      });
     }
 
     // -----------------------------------------------------------------------
@@ -2244,6 +3231,21 @@
         this.afterQuestionContinue();
       });
 
+      if (this.dom.hintBtn) {
+        this.dom.hintBtn.addEventListener('click', () => this.useHint());
+      }
+
+      if (this.dom.speakBtn) {
+        this.dom.speakBtn.addEventListener('click', () => this.speakCurrentQuestion());
+      }
+
+      if (this.dom.autoSpeakToggle) {
+        this.dom.autoSpeakToggle.addEventListener('change', () => {
+          this.stats.autoSpeakExplanation = this.dom.autoSpeakToggle.checked;
+          this.savePrefs();
+        });
+      }
+
       this.dom.classicRevealBtn.addEventListener('click', () => {
         this.revealClassicAnswer();
       });
@@ -2265,6 +3267,105 @@
         this.savePrefs();
         this.updateMuteButton();
       });
+
+      // Cuaderno de fallos
+      if (this.dom.notebookBtn) {
+        this.dom.notebookBtn.addEventListener('click', (e) => {
+          e.currentTarget.blur();
+          this.sound.playClick();
+          this.openNotebookModal();
+        });
+      }
+
+      if (this.dom.victoryReviewBtn) {
+        this.dom.victoryReviewBtn.addEventListener('click', () => {
+          this.sound.playClick();
+          this.openNotebookModal();
+        });
+      }
+
+      if (this.dom.notebookFilter) {
+        this.dom.notebookFilter.addEventListener('change', () => this.renderNotebookList());
+      }
+
+      if (this.dom.notebookClearBtn) {
+        this.dom.notebookClearBtn.addEventListener('click', () => {
+          this.stats.missedNotebook = [];
+          this.savePrefs();
+          this.updateNotebookBadge();
+          this.renderNotebookList();
+        });
+      }
+
+      if (this.dom.notebookCloseBtn) {
+        this.dom.notebookCloseBtn.addEventListener('click', () => {
+          this.sound.playClick();
+          this.closeNotebookModal();
+        });
+      }
+
+      if (this.dom.notebookReviewBtn) {
+        this.dom.notebookReviewBtn.addEventListener('click', () => {
+          this.sound.playClick();
+          this.startReviewMode();
+        });
+      }
+
+      // Mazos propios
+      if (this.dom.manageDecksBtn) {
+        this.dom.manageDecksBtn.addEventListener('click', () => {
+          this.sound.playClick();
+          this.openDecksModal();
+        });
+      }
+
+      if (this.dom.deckModeSelect) {
+        this.dom.deckModeSelect.addEventListener('change', () => {
+          this.stats.customDeckMode =
+            this.dom.deckModeSelect.value === 'custom_only' ? 'custom_only' : 'merge';
+          this.savePrefs();
+          this.populateFocusOptions();
+          this.updateCustomDeckStatus();
+        });
+      }
+
+      if (this.dom.deckFileInput) {
+        this.dom.deckFileInput.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (file) this.handleDeckFileImport(file);
+        });
+      }
+
+      if (this.dom.downloadJsonTpl) {
+        this.dom.downloadJsonTpl.addEventListener('click', () => this.downloadTemplate('json'));
+      }
+
+      if (this.dom.downloadCsvTpl) {
+        this.dom.downloadCsvTpl.addEventListener('click', () => this.downloadTemplate('csv'));
+      }
+
+      if (this.dom.manualQForm) {
+        this.dom.manualQForm.addEventListener('submit', (e) => this.handleManualQuestionSubmit(e));
+      }
+
+      if (this.dom.deckClearBtn) {
+        this.dom.deckClearBtn.addEventListener('click', () => {
+          this.stats.customQuestions = [];
+          this.stats.customDeckMode = 'merge';
+          this.savePrefs();
+          this.populateFocusOptions();
+          this.updateCustomDeckStatus();
+          this.renderCustomQuestionsList();
+          this.setDeckFeedback('Mazo propio vaciado. Se usará el mazo base de 500 preguntas.', false);
+        });
+      }
+
+      if (this.dom.decksCloseBtn) {
+        this.dom.decksCloseBtn.addEventListener('click', () => {
+          this.sound.playClick();
+          this.closeDecksModal();
+        });
+      }
 
       this.dom.rulesBtn.addEventListener('click', (e) => {
         e.currentTarget.blur();
@@ -2330,6 +3431,31 @@
           return;
         }
 
+        if (this.dom.notebookModal && this.dom.notebookModal.classList.contains('is-open')) {
+          if (e.key === 'Escape') this.closeNotebookModal();
+          return;
+        }
+
+        if (this.dom.decksModal && this.dom.decksModal.classList.contains('is-open')) {
+          if (e.key === 'Escape') this.closeDecksModal();
+          return;
+        }
+
+        if (this.isReviewMode && this.activeQuestion && !isTyping) {
+          if (this.phase === 'question' && ['1', '2', '3', '4'].includes(e.key)) {
+            const idx = Number(e.key) - 1;
+            const btns = this.dom.optionsList.querySelectorAll('.option-btn');
+            if (btns[idx] && !btns[idx].disabled) {
+              e.preventDefault();
+              this.submitAnswer(idx);
+            }
+          } else if (this.phase === 'feedback' && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            this.afterQuestionContinue();
+          }
+          return;
+        }
+
         if (this.mode === 'title') {
           if (!isTyping && (e.key === 'Enter' || e.key === ' ')) {
             e.preventDefault();
@@ -2366,8 +3492,12 @@
                 this.submitClassicResult(false);
               }
             } else if (['1', '2', '3', '4'].includes(e.key)) {
-              e.preventDefault();
-              this.submitAnswer(Number(e.key) - 1);
+              const idx = Number(e.key) - 1;
+              const btns = this.dom.optionsList.querySelectorAll('.option-btn');
+              if (btns[idx] && !btns[idx].disabled) {
+                e.preventDefault();
+                this.submitAnswer(idx);
+              }
             }
           } else if (this.phase === 'feedback' && (e.key === 'Enter' || e.key === ' ')) {
             e.preventDefault();

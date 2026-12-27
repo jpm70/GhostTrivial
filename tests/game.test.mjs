@@ -190,3 +190,110 @@ test('branching moves from spoke interior and HQ compute all exact-distance simp
     ['ring_0_3', 'ring_5_4', 'spoke_0_2']
   );
 });
+
+test('all 500 questions infer valid Spanish topics and generate non-spoiling clues', () => {
+  const topics = questionsData.getAvailableTopics();
+  assert.ok(topics.length >= 10, `expected rich subtema set, got ${topics.length}`);
+
+  for (const cat of questionsData.CATEGORIES) {
+    for (const q of questionsData.QUESTION_BANK[cat.id]) {
+      const topic = questionsData.inferQuestionTopic(cat.id, q);
+      assert.ok(topic && topic.length >= 3, `missing topic for ${q.id}`);
+      const clue = questionsData.generateClue({ ...q, categoryId: cat.id });
+      assert.ok(clue && clue.length >= 10, `missing clue for ${q.id}`);
+      const answer = q.options[q.answerIndex];
+      if (answer.length >= 4 && !/^\d{4}$/.test(answer)) {
+        assert.ok(
+          !clue.toLowerCase().includes(answer.toLowerCase()),
+          `clue leaked full answer for ${q.id}: ${clue}`
+        );
+      }
+    }
+  }
+});
+
+test('deck draw honors preferredDifficulty and topicFilter without repeating until exhausted', () => {
+  const deck = questionsData.createQuestionDeck(() => 0.19);
+  const qEasy = deck.draw('geography', { preferredDifficulty: 'fácil' });
+  assert.equal(qEasy.difficulty, 'fácil');
+  assert.ok(qEasy.topic && qEasy.clue);
+
+  const qTopic = deck.draw('science', { topicFilter: 'Química' });
+  assert.equal(qTopic.topic, 'Química');
+  assert.equal(qTopic.categoryId, 'science');
+});
+
+test('custom deck JSON/CSV parsing and merged/custom_only bank builders work cleanly', () => {
+  const jsonText = JSON.stringify([
+    {
+      categoria: 'Geografía',
+      dificultad: 'fácil',
+      subtema: 'Examen Tema 1',
+      pregunta: '¿Cuál es la capital de Italia?',
+      options: ['Milán', 'Roma', 'Nápoles', 'Turín'],
+      answerIndex: 1,
+      explanation: 'Roma es la capital de Italia.',
+      hint: 'Conocida como la Ciudad Eterna.'
+    }
+  ]);
+  const fromJson = questionsData.parseCustomQuestionsJson(jsonText);
+  assert.equal(fromJson.length, 1);
+  assert.equal(fromJson[0].categoryId, 'geography');
+  assert.equal(fromJson[0].topic, 'Examen Tema 1');
+  assert.equal(fromJson[0].isCustom, true);
+
+  const csvText = [
+    'categoria;pregunta;opcion1;opcion2;opcion3;opcion4;respuesta;explicacion;dificultad;subtema;pista',
+    '"Ciencias y Naturaleza";"¿Cuál es el símbolo del agua, H2O?";"CO2";"H2O";"O2";"NaCl";2;"El agua se compone de hidrógeno y oxígeno.";"facil";"Química básica";"Dos átomos de hidrógeno."'
+  ].join('\n');
+  const fromCsv = questionsData.parseCustomQuestionsCsv(csvText);
+  assert.equal(fromCsv.length, 1);
+  assert.equal(fromCsv[0].categoryId, 'science');
+  assert.equal(fromCsv[0].difficulty, 'fácil');
+  assert.equal(fromCsv[0].answerIndex, 1);
+
+  assert.throws(() => questionsData.parseCustomQuestionsJson('not json'));
+  assert.throws(() => questionsData.parseCustomQuestionsCsv('only,header'));
+
+  const merged = questionsData.buildMergedBank(fromJson.concat(fromCsv), 'merge');
+  assert.equal(merged.geography.length, EXPECTED_COUNTS.geography + 1);
+  assert.equal(merged.science.length, EXPECTED_COUNTS.science + 1);
+
+  const customOnly = questionsData.buildMergedBank(fromJson.concat(fromCsv), 'custom_only');
+  assert.equal(customOnly.geography.length, 1);
+  assert.equal(customOnly.science.length, 1);
+  assert.equal(customOnly.history.length, 0);
+});
+
+test('adaptive difficulty progression and category accuracy summary compute accurately', () => {
+  assert.equal(gameLogic.getNextAdaptiveDifficulty('media', 2, 0, false), 'difícil');
+  assert.equal(gameLogic.getNextAdaptiveDifficulty('media', 2, 0, true), 'media');
+  assert.equal(gameLogic.getNextAdaptiveDifficulty('difícil', 0, 2, false), 'media');
+  assert.equal(gameLogic.getNextAdaptiveDifficulty('fácil', 0, 3, false), 'fácil');
+  assert.equal(gameLogic.getNextAdaptiveDifficulty('difícil', 5, 0, false), 'difícil');
+
+  const summary = gameLogic.computeCategorySummary(
+    [
+      {
+        isCpu: false,
+        catStats: {
+          geography: { correct: 3, answered: 3 },
+          history: { correct: 1, answered: 4 },
+          science: { correct: 2, answered: 2 }
+        }
+      },
+      {
+        isCpu: true,
+        catStats: {
+          history: { correct: 10, answered: 10 }
+        }
+      }
+    ],
+    questionsData.CATEGORIES
+  );
+  assert.equal(summary.isHumanScope, true);
+  assert.equal(summary.strongest.id, 'geography');
+  assert.equal(summary.strongest.accuracy, 100);
+  assert.equal(summary.weakest.id, 'history');
+  assert.equal(summary.weakest.accuracy, 25);
+});

@@ -6,12 +6,12 @@
     <title>Trivial Pursuit — Edición de Mesa</title>
     <meta
       name="description"
-      content="Juego clásico de Trivial Pursuit 100% client-side con tablero SVG interactivo de alta precisión, audio Web Audio API y 108 preguntas en español."
+      content="Juego clásico de Trivial Pursuit 100% client-side con tablero SVG interactivo de alta precisión, audio Web Audio API y 500 preguntas en español."
     />
     <meta property="og:title" content="Trivial Pursuit — Edición de Mesa" />
     <meta
       property="og:description"
-      content="Juego clásico de Trivial Pursuit 100% client-side con tablero SVG interactivo de alta precisión, audio Web Audio API y 108 preguntas en español."
+      content="Juego clásico de Trivial Pursuit 100% client-side con tablero SVG interactivo de alta precisión, audio Web Audio API y 500 preguntas en español."
     />
     <meta property="og:type" content="website" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -55,6 +55,29 @@
               aria-label="Silenciar sonido"
               title="Sonido (M)"
             ></button>
+            <button
+              id="notebook-btn"
+              class="icon-btn icon-btn--badge"
+              type="button"
+              tabindex="-1"
+              aria-label="Abrir cuaderno de fallos"
+              title="Cuaderno de fallos"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="19"
+                height="19"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+              </svg>
+              <span id="notebook-badge" class="icon-badge tabular" hidden>0</span>
+            </button>
             <button
               id="rules-btn"
               class="icon-btn"
@@ -216,6 +239,32 @@
             </select>
           </div>
 
+          <div class="setup-edu-grid">
+            <div class="setup-field">
+              <label for="setup-difficulty">Dificultad</label>
+              <select id="setup-difficulty" class="setup-select">
+                <option value="all" selected>Todas</option>
+                <option value="fácil">Fácil</option>
+                <option value="media">Media</option>
+                <option value="difícil">Difícil</option>
+                <option value="adaptive">Adaptativa (racha)</option>
+              </select>
+            </div>
+            <div class="setup-field">
+              <label for="setup-focus">Enfoque temático</label>
+              <select id="setup-focus" class="setup-select">
+                <option value="all" selected>Todas las categorías</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="setup-deck-row">
+            <span id="custom-deck-status" class="setup-deck-status">Mazo base: 500 preguntas</span>
+            <button id="manage-decks-btn" class="btn-secondary btn-compact" type="button">
+              Mazos propios
+            </button>
+          </div>
+
           <div id="setup-players" class="setup-players" aria-label="Nombres y tipo de jugadores"></div>
         </div>
 
@@ -249,18 +298,69 @@
               <div id="question-cat-name" class="question-cat-name">Geografía</div>
             </div>
           </div>
-          <div id="timer-ring-wrap" class="timer-ring-wrap" aria-live="off">
-            <svg viewBox="0 0 48 48" aria-hidden="true">
-              <circle class="timer-ring-bg" cx="24" cy="24" r="20" />
-              <circle id="timer-ring-fg" class="timer-ring-fg" cx="24" cy="24" r="20" />
-            </svg>
-            <span id="timer-value" class="timer-value tabular">30</span>
+          <div class="banner-right">
+            <button
+              id="speak-btn"
+              class="speak-btn"
+              type="button"
+              aria-label="Leer pregunta en voz alta"
+              title="Leer en voz alta"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="19"
+                height="19"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              </svg>
+            </button>
+            <div id="timer-ring-wrap" class="timer-ring-wrap" aria-live="off">
+              <svg viewBox="0 0 48 48" aria-hidden="true">
+                <circle class="timer-ring-bg" cx="24" cy="24" r="20" />
+                <circle id="timer-ring-fg" class="timer-ring-fg" cx="24" cy="24" r="20" />
+              </svg>
+              <span id="timer-value" class="timer-value tabular">30</span>
+            </div>
           </div>
         </div>
 
         <div class="modal-body">
+          <div class="question-meta-row">
+            <span id="question-diff-badge" class="meta-tag meta-tag--diff">Media</span>
+            <span id="question-topic-badge" class="meta-tag meta-tag--topic">Cultura general</span>
+            <span id="question-streak-badge" class="meta-tag meta-tag--streak tabular" hidden>Racha: 2</span>
+            <span id="question-review-badge" class="meta-tag meta-tag--review" hidden>Modo Repaso</span>
+          </div>
           <p id="question-player-line" class="question-player-line"></p>
           <h2 id="question-text" class="question-text"></h2>
+          <div class="hint-row">
+            <button id="hint-btn" class="hint-btn" type="button">
+              <svg
+                viewBox="0 0 24 24"
+                width="15"
+                height="15"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M9 18h6" />
+                <path d="M10 22h4" />
+                <path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2h6c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z" />
+              </svg>
+              <span>Pedir pista</span>
+            </button>
+            <div id="hint-box" class="hint-box" hidden></div>
+          </div>
           <div id="options-list" class="options-list"></div>
           <div id="classic-answer-panel" class="classic-answer-panel" hidden>
             <button id="classic-reveal-btn" class="btn-primary" type="button">
@@ -285,7 +385,13 @@
           <div id="question-feedback" class="question-feedback" hidden></div>
         </div>
 
-        <div class="modal-footer">
+        <div class="modal-footer modal-footer--split">
+          <div class="footer-left">
+            <label id="auto-speak-wrap" class="auto-speak-label">
+              <input id="auto-speak-toggle" type="checkbox" />
+              <span>Leer explicación</span>
+            </label>
+          </div>
           <button id="question-continue-btn" class="btn-primary" type="button" hidden>
             Continuar
           </button>
@@ -380,6 +486,7 @@
         </div>
         <div class="modal-body">
           <div id="victory-stats" class="victory-stats"></div>
+          <div id="victory-cat-stats" class="cat-stats-panel"></div>
           <table class="standings-table" aria-label="Clasificación final">
             <thead>
               <tr>
@@ -391,9 +498,156 @@
             <tbody id="standings-body"></tbody>
           </table>
         </div>
-        <div class="modal-footer">
+        <div class="modal-footer modal-footer--wrap">
+          <button id="victory-review-btn" class="btn-secondary" type="button" hidden>Repasar fallos</button>
           <button id="back-to-title-btn" class="btn-secondary" type="button">Configurar nueva</button>
           <button id="play-again-btn" class="btn-primary" type="button" data-start="true">Jugar de nuevo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Cuaderno de fallos (Repaso espaciado) -->
+    <div
+      id="notebook-modal"
+      class="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="notebook-title"
+      aria-hidden="true"
+    >
+      <div class="modal-card modal-card--dark modal-card--wide">
+        <div class="modal-header">
+          <div>
+            <h2 id="notebook-title" class="modal-title">Cuaderno de fallos</h2>
+            <p id="notebook-summary" class="status-line" style="margin-top: 4px; min-height: 0"></p>
+          </div>
+          <select id="notebook-filter" class="setup-select notebook-filter" aria-label="Filtrar por categoría">
+            <option value="all">Todas</option>
+          </select>
+        </div>
+        <div class="modal-body">
+          <div id="notebook-list" class="notebook-list"></div>
+        </div>
+        <div class="modal-footer modal-footer--wrap">
+          <button id="notebook-clear-btn" class="btn-secondary" type="button">Limpiar historial</button>
+          <button id="notebook-close-btn" class="btn-secondary" type="button">Cerrar</button>
+          <button id="notebook-review-btn" class="btn-primary" type="button">Modo Repaso</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Gestor de mazos propios (JSON / CSV) -->
+    <div
+      id="decks-modal"
+      class="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="decks-title"
+      aria-hidden="true"
+    >
+      <div class="modal-card modal-card--dark modal-card--wide">
+        <div class="modal-header">
+          <div>
+            <h2 id="decks-title" class="modal-title">Mazos propios</h2>
+            <p id="decks-count-line" class="status-line" style="margin-top: 4px; min-height: 0"></p>
+          </div>
+        </div>
+        <div class="modal-body">
+          <div class="deck-toolbar">
+            <div class="setup-field">
+              <label for="deck-mode-select">Modo de mazo</label>
+              <select id="deck-mode-select" class="setup-select">
+                <option value="merge">Combinar con las 500 base</option>
+                <option value="custom_only">Usar solo el mazo propio</option>
+              </select>
+            </div>
+            <div class="setup-field">
+              <label for="deck-file-input">Importar archivo (.json / .csv)</label>
+              <input id="deck-file-input" class="setup-input deck-file-input" type="file" accept=".json,.csv,application/json,text/csv" />
+            </div>
+          </div>
+
+          <div class="deck-tpl-row">
+            <button id="download-json-tpl" class="btn-secondary btn-compact" type="button">Descargar plantilla JSON</button>
+            <button id="download-csv-tpl" class="btn-secondary btn-compact" type="button">Descargar plantilla CSV</button>
+          </div>
+
+          <div id="deck-feedback" class="deck-feedback" hidden></div>
+
+          <details class="deck-manual-details">
+            <summary class="deck-manual-summary">Añadir una pregunta manualmente</summary>
+            <form id="manual-q-form" class="deck-form-grid">
+              <div class="setup-field">
+                <label for="mq-cat">Categoría</label>
+                <select id="mq-cat" class="setup-select" required>
+                  <option value="geography">Geografía</option>
+                  <option value="entertainment">Entretenimiento</option>
+                  <option value="history">Historia</option>
+                  <option value="arts">Arte y Literatura</option>
+                  <option value="science">Ciencias y Naturaleza</option>
+                  <option value="sports">Deportes y Pasatiempos</option>
+                </select>
+              </div>
+              <div class="setup-field">
+                <label for="mq-diff">Dificultad</label>
+                <select id="mq-diff" class="setup-select">
+                  <option value="fácil">Fácil</option>
+                  <option value="media" selected>Media</option>
+                  <option value="difícil">Difícil</option>
+                </select>
+              </div>
+              <div class="setup-field">
+                <label for="mq-topic">Subtema (opcional)</label>
+                <input id="mq-topic" class="setup-input" type="text" placeholder="Ej. Repaso examen" maxlength="40" />
+              </div>
+              <div class="setup-field deck-col-full">
+                <label for="mq-question">Enunciado</label>
+                <input id="mq-question" class="setup-input" type="text" required placeholder="Escribe la pregunta…" />
+              </div>
+              <div class="setup-field">
+                <label for="mq-opt-0">Opción 1</label>
+                <input id="mq-opt-0" class="setup-input" type="text" required placeholder="Opción 1" />
+              </div>
+              <div class="setup-field">
+                <label for="mq-opt-1">Opción 2</label>
+                <input id="mq-opt-1" class="setup-input" type="text" required placeholder="Opción 2" />
+              </div>
+              <div class="setup-field">
+                <label for="mq-opt-2">Opción 3</label>
+                <input id="mq-opt-2" class="setup-input" type="text" required placeholder="Opción 3" />
+              </div>
+              <div class="setup-field">
+                <label for="mq-opt-3">Opción 4</label>
+                <input id="mq-opt-3" class="setup-input" type="text" required placeholder="Opción 4" />
+              </div>
+              <div class="setup-field deck-col-span2">
+                <label for="mq-answer">Respuesta correcta</label>
+                <select id="mq-answer" class="setup-select">
+                  <option value="0">Opción 1</option>
+                  <option value="1">Opción 2</option>
+                  <option value="2">Opción 3</option>
+                  <option value="3">Opción 4</option>
+                </select>
+              </div>
+              <div class="setup-field deck-col-full">
+                <label for="mq-explanation">Explicación (1 línea)</label>
+                <input id="mq-explanation" class="setup-input" type="text" placeholder="Explicación breve tras responder" />
+              </div>
+              <div class="setup-field deck-col-full">
+                <label for="mq-hint">Pista educativa (opcional)</label>
+                <input id="mq-hint" class="setup-input" type="text" placeholder="Pista sin desvelar la respuesta" />
+              </div>
+              <div class="deck-col-full">
+                <button class="btn-primary btn-compact" type="submit">Guardar pregunta</button>
+              </div>
+            </form>
+          </details>
+
+          <div id="custom-questions-list" class="notebook-list deck-questions-list"></div>
+        </div>
+        <div class="modal-footer modal-footer--wrap">
+          <button id="deck-clear-btn" class="btn-secondary" type="button">Vaciar mazo propio</button>
+          <button id="decks-close-btn" class="btn-primary" type="button">Listo</button>
         </div>
       </div>
     </div>

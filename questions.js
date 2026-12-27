@@ -4119,51 +4119,394 @@
     return arr;
   }
 
-  function createQuestionDeck(rng, initialUsedIds) {
+  const VALID_DIFFICULTIES = new Set(['fácil', 'media', 'difícil']);
+
+  function normalizeCategoryId(raw) {
+    const val = String(raw || '')
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    if (!val) return null;
+    const aliases = {
+      geography: 'geography',
+      geografia: 'geography',
+      geo: 'geography',
+      entertainment: 'entertainment',
+      entretenimiento: 'entertainment',
+      espectaculos: 'entertainment',
+      ent: 'entertainment',
+      history: 'history',
+      historia: 'history',
+      his: 'history',
+      arts: 'arts',
+      art: 'arts',
+      arte: 'arts',
+      'arte y literatura': 'arts',
+      'arte y lit.': 'arts',
+      literatura: 'arts',
+      science: 'science',
+      ciencias: 'science',
+      ciencia: 'science',
+      'ciencias y naturaleza': 'science',
+      sci: 'science',
+      sports: 'sports',
+      deportes: 'sports',
+      deporte: 'sports',
+      'deportes y pasatiempos': 'sports',
+      'deportes y ocio': 'sports',
+      spo: 'sports'
+    };
+    return aliases[val] || null;
+  }
+
+  function normalizeDifficulty(raw) {
+    const val = String(raw || '')
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    if (val === 'facil' || val === 'easy' || val === 'basico') return 'fácil';
+    if (val === 'dificil' || val === 'hard' || val === 'avanzado') return 'difícil';
+    return 'media';
+  }
+
+  function inferQuestionTopic(categoryId, q) {
+    if (q && typeof q.topic === 'string' && q.topic.trim()) {
+      return q.topic.trim();
+    }
+    const text = String((q && q.question) || '').toLowerCase();
+    if (categoryId === 'geography') {
+      if (/capital|ciudad|sede/.test(text)) return 'Capitales y ciudades';
+      if (/río|lago|mar|océano|estrecho|canal|delta|catarata/.test(text)) return 'Ríos, mares y lagos';
+      if (/monte|cordillera|volcán|pico|desierto|isla|archipiélago|salar|selva|fosa/.test(text))
+        return 'Relieve y naturaleza';
+      return 'Países y fronteras';
+    }
+    if (categoryId === 'entertainment') {
+      if (/banda|álbum|disco|cantante|músic|guitarra|compositor|canción|eurovisión|jazz|synth|vocalista/.test(text))
+        return 'Música';
+      if (/videojuego|tetris|pac-man|minecraft|zelda|donkey|sonic|miyamoto/.test(text))
+        return 'Videojuegos';
+      if (/serie|friends|breaking bad|stranger things|casa de papel|juego de tronos|los simpson/.test(text))
+        return 'Series y TV';
+      if (/musical|teatro|fringe/.test(text)) return 'Teatro y musicales';
+      return 'Cine y animación';
+    }
+    if (categoryId === 'history') {
+      if (/a\. c\.|antigu|faraón|romano|roma|griego|egipcio|babilón|pompeya|alejandr|cartago|troya|nabateo|qin|terracota|esparta|persa|cleopatra|julio césar|trajano|akenatón|constantino|hammurabi|rosetta/.test(text))
+        return 'Edad Antigua';
+      if (/19\d\d|20\d\d|siglo xx|mundial|berlín|soviétic|onu|maastricht|apartheid|luna|espacio|guerra civil|depresión|gandhi|mandela|king|thatcher|castro|yalta|hiroshima|titanic/.test(text))
+        return 'Historia contemporánea';
+      return 'Edad Media y Moderna';
+    }
+    if (categoryId === 'arts') {
+      if (/pint|cuadro|mural|lienzo|escult|museo|fresco|pop art|cubis|surreal|impresion|grabador|autorretrat/.test(text))
+        return 'Pintura y escultura';
+      if (/arquitect|cúpula|gótic|catedral|basílica|torre|edificio|taj mahal|guggenheim/.test(text))
+        return 'Arquitectura';
+      if (/compos|sinfonía|ópera|ballet|piano|violín|suite/.test(text))
+        return 'Música clásica';
+      return 'Literatura';
+    }
+    if (categoryId === 'science') {
+      if (/planeta|sol\b|luna|galaxia|estrella|órbita|eclipse|astrónom|unidad astronómica|luz|cuántic|bosón|electrón|partícula|onda|gravedad|relatividad|newton|heisenberg|hubble|resistencia eléctrica|velocidad/.test(text))
+        return 'Física y astronomía';
+      if (/químic|símbolo|átom|gas|ph\b|metal|ácido|fórmula|tabla periódica|enlace|agua pura|carbono|oro|hierro|helio|argón|oxígeno|nitrógeno|mercurio|wolframio/.test(text))
+        return 'Química';
+      if (/human|hueso|órgano|sangre|insulina|corazón|célula|adn|gen\b|cromosom|ojo|diente|glándula|nervio|vitamina|proteína|mitocondria|meiosis|cóclea|tiroides|páncreas|hígado/.test(text))
+        return 'Biología y salud';
+      return 'Naturaleza y Tierra';
+    }
+    if (categoryId === 'sports') {
+      if (/ajedrez|scrabble|go\b|dominó|sudoku|cubo|catán|cluedo|tangram|origami|baraja|carta|dardos|billar|snooker|trivial|mus\b|dado/.test(text))
+        return 'Juegos y pasatiempos';
+      if (/fútbol|mundial|barcelona|real madrid|messi|iniesta|fifa|estadio|tarjeta/.test(text))
+        return 'Fútbol';
+      if (/olímpic|atletismo|maratón|natación|piscina|gimnasta|vallas|decatlón|judo|taekwondo|esgrima|biatlón|curling|bobsleigh|remo|vela|ecuestre/.test(text))
+        return 'Juegos Olímpicos';
+      return 'Otros deportes';
+    }
+    return 'Cultura general';
+  }
+
+  function generateClue(q) {
+    if (q && typeof q.hint === 'string' && q.hint.trim()) {
+      return q.hint.trim();
+    }
+    const answer = String((q && q.options && q.options[q.answerIndex]) || '').trim();
+    const topic = inferQuestionTopic(q.categoryId, q);
+    if (!answer) {
+      return `Subtema: ${topic}.`;
+    }
+    if (/^\d{4}$/.test(answer)) {
+      return `Subtema: ${topic}. Ocurrió en la década de ${answer.slice(0, 3)}0.`;
+    }
+    const firstChar = answer.charAt(0).toUpperCase();
+    const words = answer.split(/\s+/).filter(Boolean).length;
+    const wordNote = words === 1 ? 'una sola palabra' : `${words} palabras`;
+    return `Subtema: ${topic}. La respuesta empieza por «${firstChar}» (${wordNote}).`;
+  }
+
+  function getAvailableTopics(bank) {
+    const source = bank || QUESTION_BANK;
+    const topicSet = new Set();
+    CATEGORIES.forEach((cat) => {
+      const list = source[cat.id] || [];
+      list.forEach((q) => {
+        topicSet.add(inferQuestionTopic(cat.id, q));
+      });
+    });
+    return Array.from(topicSet).sort((a, b) => a.localeCompare(b, 'es'));
+  }
+
+  function validateCustomItem(raw, idx) {
+    if (!raw || typeof raw !== 'object') {
+      throw new Error(`Fila ${idx + 1}: formato no válido.`);
+    }
+    const categoryId = normalizeCategoryId(raw.categoryId || raw.category || raw.categoria);
+    if (!categoryId) {
+      throw new Error(`Fila ${idx + 1}: categoría desconocida («${raw.category || raw.categoria || ''}»).`);
+    }
+    const question = String(raw.question || raw.pregunta || '').trim();
+    if (question.length < 5) {
+      throw new Error(`Fila ${idx + 1}: el enunciado de la pregunta es demasiado corto.`);
+    }
+    let options = Array.isArray(raw.options)
+      ? raw.options.map((o) => String(o || '').trim()).filter(Boolean)
+      : [raw.option1, raw.option2, raw.option3, raw.option4]
+          .map((o) => String(o || '').trim())
+          .filter(Boolean);
+    if (options.length !== 4 || new Set(options).size !== 4) {
+      throw new Error(`Fila ${idx + 1}: se necesitan 4 opciones distintas.`);
+    }
+    let answerIndex = -1;
+    if (typeof raw.answerIndex === 'number' && Number.isInteger(raw.answerIndex)) {
+      answerIndex = raw.answerIndex;
+    } else if (raw.answerIndex !== undefined && raw.answerIndex !== null && String(raw.answerIndex).trim() !== '') {
+      const idxNum = Number(raw.answerIndex);
+      if (Number.isInteger(idxNum) && idxNum >= 0 && idxNum <= 3) {
+        answerIndex = idxNum;
+      }
+    } else if (typeof raw.correct === 'string' && raw.correct.trim()) {
+      const match = options.findIndex(
+        (o) => o.toLowerCase() === raw.correct.trim().toLowerCase()
+      );
+      answerIndex = match;
+    } else if (raw.answer !== undefined && raw.answer !== null && String(raw.answer).trim() !== '') {
+      const num = Number(raw.answer);
+      if (Number.isInteger(num) && num >= 1 && num <= 4) {
+        answerIndex = num - 1;
+      } else if (num === 0) {
+        answerIndex = 0;
+      } else {
+        answerIndex = options.findIndex(
+          (o) => o.toLowerCase() === String(raw.answer).trim().toLowerCase()
+        );
+      }
+    }
+    if (answerIndex < 0 || answerIndex > 3) {
+      throw new Error(`Fila ${idx + 1}: índice o texto de respuesta correcta inválido.`);
+    }
+    const difficulty = VALID_DIFFICULTIES.has(raw.difficulty)
+      ? raw.difficulty
+      : normalizeDifficulty(raw.difficulty || raw.dificultad);
+    const explanation =
+      String(raw.explanation || raw.explicacion || '').trim() ||
+      `Respuesta correcta: ${options[answerIndex]}.`;
+    const topic = String(raw.topic || raw.subtema || '').trim() || inferQuestionTopic(categoryId, { question });
+    const hint = String(raw.hint || raw.pista || '').trim();
+    const id = String(raw.id || `custom_${categoryId}_${Date.now()}_${idx}`).trim();
+
+    return {
+      id,
+      categoryId,
+      difficulty,
+      topic,
+      hint,
+      question,
+      options,
+      answerIndex,
+      explanation,
+      isCustom: true
+    };
+  }
+
+  function parseCustomQuestionsJson(text) {
+    let parsed;
+    try {
+      parsed = JSON.parse(String(text || ''));
+    } catch {
+      throw new Error('El archivo JSON no tiene una sintaxis válida.');
+    }
+    const items = Array.isArray(parsed)
+      ? parsed
+      : Array.isArray(parsed.questions)
+        ? parsed.questions
+        : [];
+    if (items.length === 0) {
+      throw new Error('No se encontraron preguntas en el archivo JSON.');
+    }
+    return items.map((item, idx) => validateCustomItem(item, idx));
+  }
+
+  function splitCsvLine(line, delimiter) {
+    const out = [];
+    let current = '';
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (inQuotes && line[i + 1] === '"') {
+          current += '"';
+          i++;
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if (ch === delimiter && !inQuotes) {
+        out.push(current.trim());
+        current = '';
+      } else {
+        current += ch;
+      }
+    }
+    out.push(current.trim());
+    return out;
+  }
+
+  function parseCustomQuestionsCsv(text) {
+    const lines = String(text || '')
+      .replace(/\r\n/g, '\n')
+      .replace(/\r/g, '\n')
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (lines.length < 2) {
+      throw new Error('El archivo CSV debe incluir cabecera y al menos una pregunta.');
+    }
+    const delimiter = lines[0].includes(';') && !lines[0].includes(',') ? ';' : ',';
+    const headers = splitCsvLine(lines[0], delimiter).map((h) =>
+      h
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+    );
+    const results = [];
+    for (let i = 1; i < lines.length; i++) {
+      const cols = splitCsvLine(lines[i], delimiter);
+      const row = {};
+      headers.forEach((h, colIdx) => {
+        row[h] = cols[colIdx] !== undefined ? cols[colIdx] : '';
+      });
+      const rawObj = {
+        category: row.category || row.categoryid || row.categoria,
+        question: row.question || row.pregunta,
+        option1: row.option1 || row.opcion1,
+        option2: row.option2 || row.opcion2,
+        option3: row.option3 || row.opcion3,
+        option4: row.option4 || row.opcion4,
+        answerIndex: row.answerindex !== undefined && row.answerindex !== '' ? row.answerindex : undefined,
+        answer: row.answer || row.respuesta || row.correct,
+        explanation: row.explanation || row.explicacion,
+        difficulty: row.difficulty || row.dificultad,
+        topic: row.topic || row.subtema,
+        hint: row.hint || row.pista
+      };
+      results.push(validateCustomItem(rawObj, i - 1));
+    }
+    return results;
+  }
+
+  function buildMergedBank(customQuestions, mode) {
+    const customList = Array.isArray(customQuestions) ? customQuestions : [];
+    const bank = {};
+    CATEGORIES.forEach((cat) => {
+      const base = mode === 'custom_only' ? [] : (QUESTION_BANK[cat.id] || []).slice();
+      const extras = customList.filter((q) => q.categoryId === cat.id);
+      bank[cat.id] = base.concat(extras);
+    });
+    return bank;
+  }
+
+  function createQuestionDeck(rng, initialUsedIds, customBank) {
+    const sourceBank = customBank || QUESTION_BANK;
     const decks = {};
     const usedIds = {};
     CATEGORIES.forEach((cat) => {
+      const list = sourceBank[cat.id] || [];
       const prior =
         initialUsedIds && Array.isArray(initialUsedIds[cat.id])
           ? new Set(initialUsedIds[cat.id])
           : new Set();
       usedIds[cat.id] = prior;
-      const remainingPool = QUESTION_BANK[cat.id].filter((q) => !prior.has(q.id));
-      decks[cat.id] = shuffleArray(
-        remainingPool.length > 0 ? remainingPool : QUESTION_BANK[cat.id],
-        rng
-      );
+      const remainingPool = list.filter((q) => !prior.has(q.id));
+      decks[cat.id] = shuffleArray(remainingPool.length > 0 ? remainingPool : list, rng);
       if (remainingPool.length === 0) {
         usedIds[cat.id] = new Set();
       }
     });
 
-    function draw(categoryId) {
-      const bank = QUESTION_BANK[categoryId];
+    function draw(categoryId, opts) {
+      const options = opts || {};
+      const preferredDifficulty = options.preferredDifficulty || null;
+      const topicFilter = options.topicFilter || null;
+      const bank = sourceBank[categoryId];
       if (!bank || bank.length === 0) {
-        throw new Error('Categoría desconocida: ' + categoryId);
+        // Si el mazo personalizado dejó vacía una categoría, buscamos otra con preguntas
+        const fallbackCat = CATEGORIES.find((c) => (sourceBank[c.id] || []).length > 0);
+        if (!fallbackCat) {
+          throw new Error('No hay preguntas disponibles.');
+        }
+        return draw(fallbackCat.id, options);
       }
+
       if (!decks[categoryId] || decks[categoryId].length === 0) {
         decks[categoryId] = shuffleArray(bank, rng);
         usedIds[categoryId] = new Set();
       }
-      const next = decks[categoryId].pop();
+
+      let pool = decks[categoryId];
+      let chosenIdx = -1;
+
+      if (topicFilter && preferredDifficulty) {
+        chosenIdx = pool.findIndex(
+          (item) =>
+            inferQuestionTopic(categoryId, item) === topicFilter &&
+            item.difficulty === preferredDifficulty
+        );
+      }
+      if (chosenIdx === -1 && topicFilter) {
+        chosenIdx = pool.findIndex((item) => inferQuestionTopic(categoryId, item) === topicFilter);
+      }
+      if (chosenIdx === -1 && preferredDifficulty) {
+        chosenIdx = pool.findIndex((item) => item.difficulty === preferredDifficulty);
+      }
+      if (chosenIdx === -1) {
+        chosenIdx = pool.length - 1;
+      }
+
+      const next = pool.splice(chosenIdx, 1)[0];
       usedIds[categoryId].add(next.id);
-      // Mezclamos el orden de las opciones preservando la respuesta correcta
       const indexed = next.options.map((text, idx) => ({
         text,
         isCorrect: idx === next.answerIndex
       }));
       const shuffledOptions = shuffleArray(indexed, rng);
-      return {
+      const topic = inferQuestionTopic(categoryId, next);
+      const built = {
         id: next.id,
         categoryId,
         difficulty: next.difficulty,
+        topic,
+        hint: next.hint || '',
         question: next.question,
         options: shuffledOptions.map((o) => o.text),
         answerIndex: shuffledOptions.findIndex((o) => o.isCorrect),
-        explanation: next.explanation
+        explanation: next.explanation,
+        isCustom: Boolean(next.isCustom)
       };
+      built.clue = generateClue(built);
+      return built;
     }
 
     function getUsedIds() {
@@ -4186,6 +4529,14 @@
     CATEGORY_MAP,
     QUESTION_BANK,
     shuffleArray,
+    normalizeCategoryId,
+    inferQuestionTopic,
+    generateClue,
+    getAvailableTopics,
+    validateCustomItem,
+    parseCustomQuestionsJson,
+    parseCustomQuestionsCsv,
+    buildMergedBank,
     createQuestionDeck
   };
 
