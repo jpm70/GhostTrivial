@@ -3,17 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Trivial Pursuit — Edición de Mesa</title>
-    <meta
-      name="description"
-      content="Juego clásico de Trivial Pursuit 100% client-side con tablero SVG interactivo de alta precisión, audio Web Audio API y 500 preguntas en español."
-    />
-    <meta property="og:title" content="Trivial Pursuit — Edición de Mesa" />
-    <meta
-      property="og:description"
-      content="Juego clásico de Trivial Pursuit 100% client-side con tablero SVG interactivo de alta precisión, audio Web Audio API y 500 preguntas en español."
-    />
+    <title>GhostTrivial — Preguntas y respuestas de mesa</title>
+    <meta name="description" content="Juego de preguntas de mesa para el aula: tablero circular, hasta 6 jugadores o CPU, 500 preguntas en español y mazos propios. Gratis y en el navegador." />
+    <meta name="theme-color" content="#0b2421" />
+    <meta property="og:title" content="GhostTrivial — Preguntas y respuestas de mesa" />
+    <meta property="og:description" content="Juego de preguntas de mesa para el aula: tablero circular, hasta 6 jugadores o CPU, 500 preguntas en español y mazos propios. Gratis y en el navegador." />
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:url" content="https://unfantasmaenelsistema.github.io/GhostTrivial/" />
+    <meta property="og:image" content="https://unfantasmaenelsistema.github.io/GhostTrivial/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/png" href="./favicon.png" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -23,16 +24,16 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body data-state="title" data-phase="roll">
-    <main class="game-shell" aria-label="Mesa de juego Trivial Pursuit">
+    <main class="game-shell" aria-label="Mesa de juego GhostTrivial">
       <!-- Escenario del Tablero SVG Interactivo -->
-      <section class="board-stage" aria-label="Tablero circular de Trivial Pursuit">
+      <section class="board-stage" aria-label="Tablero circular de GhostTrivial">
         <div class="board-frame">
           <svg
             id="board-svg"
             class="board-svg"
             viewBox="-500 -500 1000 1000"
             role="img"
-            aria-label="Tablero circular de Trivial Pursuit con 6 radios, 6 quesitos y anillo exterior"
+            aria-label="Tablero circular de GhostTrivial con 6 radios, 6 quesitos y anillo exterior"
           ></svg>
           <div id="board-hint" class="board-hint" aria-live="polite"></div>
         </div>
@@ -42,15 +43,17 @@
       <aside class="side-dock" aria-label="Controles y marcador de la partida">
         <div class="dock-header">
           <div class="brand-mark">
-            <h1 class="brand-title">Trivial Pursuit</h1>
-            <span class="brand-sub">Edición de Mesa</span>
+            <img class="brand-logo" src="./logo.png" alt="" />
+            <div>
+              <h1 class="brand-title">GhostTrivial</h1>
+              <span class="brand-sub">Un Fantasma en el Sistema</span>
+            </div>
           </div>
           <div class="utility-buttons">
             <button
               id="mute-btn"
               class="icon-btn"
               type="button"
-              tabindex="-1"
               aria-pressed="false"
               aria-label="Silenciar sonido"
               title="Sonido (M)"
@@ -59,7 +62,6 @@
               id="notebook-btn"
               class="icon-btn icon-btn--badge"
               type="button"
-              tabindex="-1"
               aria-label="Abrir cuaderno de fallos"
               title="Cuaderno de fallos"
             >
@@ -82,7 +84,6 @@
               id="rules-btn"
               class="icon-btn"
               type="button"
-              tabindex="-1"
               aria-label="Ver reglas del juego"
               title="Reglas"
             >
@@ -105,7 +106,6 @@
               id="pause-btn"
               class="icon-btn"
               type="button"
-              tabindex="-1"
               aria-label="Pausar partida"
               title="Pausa (P)"
             >
@@ -177,25 +177,8 @@
     >
       <div class="modal-card modal-card--dark modal-card--title">
         <div class="title-hero">
-          <svg
-            class="title-emblem"
-            viewBox="0 0 220 58"
-            aria-hidden="true"
-          >
-            <g transform="translate(110,29)">
-              <line x1="-98" y1="0" x2="-36" y2="0" stroke="#c9a34a" stroke-width="1.4" />
-              <line x1="36" y1="0" x2="98" y2="0" stroke="#c9a34a" stroke-width="1.4" />
-              <circle r="22" fill="#173834" stroke="#e5c675" stroke-width="2" />
-              <path d="M 0 0 L 0 -18 A 18 18 0 0 1 15.588 -9 Z" fill="#1e6091" stroke="#142b28" stroke-width="1.2" />
-              <path d="M 0 0 L 15.588 -9 A 18 18 0 0 1 15.588 9 Z" fill="#c83e7d" stroke="#142b28" stroke-width="1.2" />
-              <path d="M 0 0 L 15.588 9 A 18 18 0 0 1 0 18 Z" fill="#d49a00" stroke="#142b28" stroke-width="1.2" />
-              <path d="M 0 0 L 0 18 A 18 18 0 0 1 -15.588 9 Z" fill="#7d4e2d" stroke="#142b28" stroke-width="1.2" />
-              <path d="M 0 0 L -15.588 9 A 18 18 0 0 1 -15.588 -9 Z" fill="#1d7e52" stroke="#142b28" stroke-width="1.2" />
-              <path d="M 0 0 L -15.588 -9 A 18 18 0 0 1 0 -18 Z" fill="#d9641b" stroke="#142b28" stroke-width="1.2" />
-              <circle r="5.2" fill="#e5c675" />
-            </g>
-          </svg>
-          <h2 id="title-heading" class="title-heading">Trivial Pursuit</h2>
+          <img class="title-logo" src="./logo.png" alt="" />
+          <h2 id="title-heading" class="title-heading">GhostTrivial</h2>
           <p class="title-lead">
             Reúne los quesitos de cada categoría en el tablero circular y conquista la pregunta final del centro.
           </p>
@@ -276,6 +259,12 @@
             Continuar partida
           </button>
           <p class="title-hint">Espacio tirar dado · 1–4 responder · P pausa · M sonido</p>
+          <p class="title-hint title-credit">
+            Un proyecto de
+            <a href="https://www.unfantasmaenelsistema.com/" target="_blank" rel="noopener">Un Fantasma en el Sistema</a>
+            ·
+            <a href="https://github.com/unfantasmaenelsistema/GhostTrivial" target="_blank" rel="noopener">Código</a>
+          </p>
         </div>
       </div>
     </div>
@@ -392,6 +381,7 @@
               <span>Leer explicación</span>
             </label>
           </div>
+          <button id="review-exit-btn" class="btn-secondary" type="button" hidden>Salir del repaso</button>
           <button id="question-continue-btn" class="btn-primary" type="button" hidden>
             Continuar
           </button>
@@ -459,7 +449,7 @@
             <li><strong>Quesitos (cuarteles generales):</strong> las 6 casillas grandes del anillo exterior otorgan el quesito de su color si respondes correctamente.</li>
             <li><strong>Volver a tirar:</strong> las casillas color marfil con icono de dado conceden una tirada extra automática.</li>
             <li><strong>Conserva tu turno:</strong> cada acierto te permite volver a tirar el dado; si fallas, pasa el turno al siguiente jugador.</li>
-            <li><strong>Victoria en el centro:</strong> al reunir los quesitos necesarios (6 en modo clásico o 3 en rápido), entra al hexágono central con <strong>tirada exacta</strong>; el sistema o los rivales eligen la categoría de la pregunta final.</li>
+            <li><strong>Victoria en el centro:</strong> al reunir los quesitos necesarios (6 en modo clásico o 3 en rápido), entra al hexágono central con <strong>tirada exacta</strong>; el sistema o los rivales eligen la categoría de la pregunta final. Si la fallas, lo vuelves a intentar en tu siguiente turno.</li>
           </ul>
         </div>
         <div class="modal-footer">

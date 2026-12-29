@@ -1,6 +1,0 @@
-{
-  "name": "Trivial Pursuit — Edición de Mesa",
-  "description": "Juego clásico de Trivial Pursuit 100% client-side con tablero SVG interactivo de alta precisión, audio Web Audio API y 108 preguntas en español.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

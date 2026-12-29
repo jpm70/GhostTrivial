@@ -1,18 +1,25 @@
 /**
- * game.js — Motor completo de Trivial Pursuit (SVG de alta precisión + Web Audio API)
+ * game.js — Motor completo de GhostTrivial (SVG de alta precisión + Web Audio API)
  * 100% client-side, sin backend, listo para GitHub Pages y pruebas con Node.js.
  */
 
 (function (root) {
   'use strict';
 
-  const STORAGE_KEY = 'trivial_pursuit_save_v1';
+  const STORAGE_KEY = 'ghosttrivial_save_v1';
   const DATA =
     typeof root !== 'undefined' && root.TRIVIAL_DATA
       ? root.TRIVIAL_DATA
       : typeof require === 'function'
         ? require('./questions.js')
         : null;
+
+  function esc(text) {
+    return String(text).replace(
+      /[&<>"']/g,
+      (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
+    );
+  }
 
   const CATEGORIES = DATA.CATEGORIES;
   const CATEGORY_MAP = DATA.CATEGORY_MAP;
@@ -683,6 +690,9 @@
       this.timerRemaining = 0;
       this.timerInterval = null;
       this.pendingTimers = new Set();
+      this.deferred = [];
+      this.pending = null; // lo que queda por resolver del turno, para recuperarlo al recargar
+      this.lastConfig = null;
       this.turnCount = 0;
       this.startTimeMs = 0;
       this.speechSupported =
@@ -692,6 +702,7 @@
 
       // Referencias DOM
       this.dom = {
+        shell: document.querySelector('.game-shell'),
         boardSvg: document.getElementById('board-svg'),
         boardHint: document.getElementById('board-hint'),
         turnPlayerName: document.getElementById('turn-player-name'),
@@ -741,6 +752,7 @@
         hintBox: document.getElementById('hint-box'),
         optionsList: document.getElementById('options-list'),
         classicAnswerPanel: document.getElementById('classic-answer-panel'),
+        reviewExitBtn: document.getElementById('review-exit-btn'),
         classicRevealBtn: document.getElementById('classic-reveal-btn'),
         classicRevealedBox: document.getElementById('classic-revealed-box'),
         classicCorrectText: document.getElementById('classic-correct-text'),
@@ -838,7 +850,7 @@
 
       // Soporte para ?autostart=1
       const params = new URLSearchParams(window.location.search);
-      if (params.get('autostart') === '1') {
+      if (params.get('autostart') === '1' && !this.stats.savedGame) {
         this.startNewGame({
           count: 2,
           requiredWedges: 6,
@@ -861,7 +873,9 @@
     schedule(fn, ms) {
       const id = window.setTimeout(() => {
         this.pendingTimers.delete(id);
-        fn();
+        // En pausa no se pierde: se ejecuta al reanudar
+        if (this.mode === 'paused') this.deferred.push(fn);
+        else fn();
       }, ms);
       this.pendingTimers.add(id);
       return id;
@@ -870,11 +884,17 @@
     clearScheduledTimers() {
       this.pendingTimers.forEach((id) => window.clearTimeout(id));
       this.pendingTimers.clear();
+      this.deferred = [];
       this.stopQuestionTimer();
       this.stopSpeech();
     }
 
     setBodyState(mode, phase) {
+      if (this.mode === 'paused' && mode === 'playing' && this.deferred.length > 0) {
+        const waiting = this.deferred;
+        this.deferred = [];
+        waiting.forEach((fn) => this.schedule(fn, 250));
+      }
       this.mode = mode;
       if (phase) this.phase = phase;
       document.body.dataset.state = this.mode;
@@ -900,12 +920,26 @@
           ...parsed,
           missedNotebook: Array.isArray(parsed.missedNotebook) ? parsed.missedNotebook : [],
           customQuestions: Array.isArray(parsed.customQuestions) ? parsed.customQuestions : [],
+          savedGame: this.isValidSavedGame(parsed.savedGame) ? parsed.savedGame : null,
           customDeckMode: parsed.customDeckMode === 'custom_only' ? 'custom_only' : 'merge',
           autoSpeakExplanation: Boolean(parsed.autoSpeakExplanation)
         };
       } catch {
         return defaults;
       }
+    }
+
+    isValidSavedGame(saved) {
+      return Boolean(
+        saved &&
+          Array.isArray(saved.players) &&
+          saved.players.length >= 1 &&
+          saved.players.length <= 6 &&
+          Number.isInteger(saved.currentPlayerIndex) &&
+          saved.players.every(
+            (p, i) => p && p.id === i && this.graph.nodes[p.nodeId] && Array.isArray(p.wedges)
+          )
+      );
     }
 
     savePrefs() {
@@ -929,6 +963,8 @@
         currentPlayerIndex: this.currentPlayerIndex,
         turnCount: this.turnCount,
         startTimeMs: this.startTimeMs,
+        pending: this.pending,
+        lastConfig: this.lastConfig,
         lastRoll: this.lastRoll,
         usedQuestionIds:
           this.deck && typeof this.deck.getUsedIds === 'function' ? this.deck.getUsedIds() : {},
@@ -1369,17 +1405,7 @@
           'stroke-width': 3
         })
       );
-      g.appendChild(
-        svgEl('text', {
-          x: 0,
-          y: 5,
-          'text-anchor': 'middle',
-          fill: '#f5e2aa',
-          'font-family': 'Fraunces, Georgia, serif',
-          'font-weight': '700',
-          'font-size': '15'
-        })
-      ).textContent = '★';
+      g.appendChild(svgEl('image', { href: './logo.png', x: -19, y: -20, width: 38, height: 38 }));
 
       g.appendChild(
         svgEl('circle', {
@@ -1634,6 +1660,8 @@
 
       this.clearScheduledTimers();
       this.isReviewMode = false;
+      this.pending = null;
+      this.lastConfig = config;
       this.deck = DATA.createQuestionDeck(undefined, null, activeBank);
       this.requiredWedges = config.requiredWedges;
       this.answerMode = config.answerMode === 'classic' ? 'classic' : 'test';
@@ -1677,6 +1705,14 @@
       this.beginTurn();
     }
 
+    /** Pide confirmación si hay una partida guardada que se perdería. */
+    confirmDiscard() {
+      return (
+        !this.stats.savedGame ||
+        window.confirm('Hay una partida sin terminar. Si empiezas otra, se perderá. ¿Continuar?')
+      );
+    }
+
     resumeSavedGame() {
       const saved = this.stats.savedGame;
       if (!saved || !Array.isArray(saved.players) || saved.players.length === 0) return;
@@ -1708,7 +1744,32 @@
       this.renderDice(saved.lastRoll || 6);
       this.renderTokens();
       this.updateHUD();
-      this.beginTurn();
+      this.lastConfig = saved.lastConfig || null;
+      this.resumeTurn(saved.pending);
+    }
+
+    /** Retoma el turno donde estaba: recargar no sirve para repetir la tirada ni cambiar de pregunta. */
+    resumeTurn(pending) {
+      const player = this.getCurrentPlayer();
+      const type = pending && pending.type;
+      if (type === 'move' && pending.roll >= 1 && pending.roll <= 6) {
+        this.setBodyState('playing', 'rolling');
+        this.renderDice(pending.roll);
+        this.onDiceSettled(pending.roll);
+      } else if (type === 'land') {
+        this.setBodyState('playing', 'moving');
+        this.resolveLanding(player.nodeId);
+      } else if (
+        type === 'question' &&
+        pending.q &&
+        CATEGORY_MAP[pending.q.categoryId] &&
+        Array.isArray(pending.q.options) &&
+        pending.q.options.length === 4
+      ) {
+        this.openQuestionModal(pending.categoryId, Boolean(pending.isHq), Boolean(pending.isFinal), null, pending.q);
+      } else {
+        this.beginTurn();
+      }
     }
 
     getCurrentPlayer() {
@@ -1721,6 +1782,7 @@
 
     beginTurn() {
       const player = this.getCurrentPlayer();
+      this.pending = null;
       this.reachable = {};
       this.clearReachableHighlights();
       this.clearPathPreview();
@@ -1730,7 +1792,7 @@
       // Comprobar si puede disputar la Pregunta Final en el Centro
       if (player.nodeId === 'hub' && hasRequiredWedges(player, this.requiredWedges)) {
         this.setStatus(
-          `<strong>${player.name}</strong> tiene los ${this.requiredWedges} quesitos y está en el centro: ¡Pregunta Final!`
+          `<strong>${esc(player.name)}</strong> tiene los ${this.requiredWedges} quesitos y está en el centro: ¡Pregunta Final!`
         );
         this.setBodyState('playing', 'hub_choose');
         this.updateRollButton();
@@ -1742,7 +1804,7 @@
 
       if (player.isCpu) {
         this.setBodyState('playing', 'cpu_turn');
-        this.setStatus(`Turno de <strong>${player.name}</strong> (CPU). Tirando dado…`);
+        this.setStatus(`Turno de <strong>${esc(player.name)}</strong> (CPU). Tirando dado…`);
         this.updateRollButton();
         this.schedule(() => {
           if (this.mode === 'playing') this.rollDice();
@@ -1800,10 +1862,12 @@
       const player = this.getCurrentPlayer();
       this.reachable = getReachableDestinations(this.graph, player.nodeId, value);
       const count = Object.keys(this.reachable).length;
+      this.pending = { type: 'move', roll: value };
+      this.persistActiveGame();
 
       if (player.isCpu) {
         this.setStatus(
-          `<strong>${player.name}</strong> sacó un <strong>${value}</strong>. Eligiendo destino…`
+          `<strong>${esc(player.name)}</strong> sacó un <strong>${value}</strong>. Eligiendo destino…`
         );
         this.highlightReachableNodes(false);
         const bestId = selectBestCpuMove(this.graph, this.reachable, player, this.requiredWedges);
@@ -1951,6 +2015,7 @@
           this.schedule(hop, 175);
         } else {
           player.nodeId = targetNodeId;
+          this.pending = { type: 'land' };
           this.renderTokens();
           this.persistActiveGame();
           this.schedule(() => this.resolveLanding(targetNodeId), 200);
@@ -1967,7 +2032,7 @@
       if (node.rollAgain) {
         this.sound.playRollAgain();
         this.showToast(`${player.name}: ¡Tirada extra automática!`);
-        this.setStatus(`Casilla de dado: <strong>${player.name}</strong> obtiene una tirada extra automática…`);
+        this.setStatus(`Casilla de dado: <strong>${esc(player.name)}</strong> obtiene una tirada extra automática…`);
         this.setBodyState('playing', player.isCpu ? 'cpu_turn' : 'roll');
         this.updateRollButton();
         this.dom.rollBtn.disabled = true;
@@ -2083,7 +2148,7 @@
       return null;
     }
 
-    openQuestionModal(categoryId, isHq, isFinal, reviewEntry) {
+    openQuestionModal(categoryId, isHq, isFinal, reviewEntry, savedQuestion) {
       this.stopSpeech();
       const inReview = Boolean(reviewEntry);
       const player = inReview
@@ -2097,6 +2162,7 @@
           effectiveCatId = this.focusFilter.slice(4);
         } else if (this.focusFilter.startsWith('topic:')) {
           topicFilter = this.focusFilter.slice(6);
+          effectiveCatId = DATA.findCategoryForTopic(this.getActiveBank(), topicFilter, categoryId);
         }
       }
 
@@ -2119,6 +2185,8 @@
           clue: reviewEntry.clue || DATA.generateClue(reviewEntry),
           isCustom: Boolean(reviewEntry.isCustom)
         };
+      } else if (savedQuestion) {
+        q = savedQuestion;
       } else {
         q = this.deck.draw(effectiveCatId, {
           preferredDifficulty: this.resolvePreferredDifficulty(player),
@@ -2132,6 +2200,8 @@
       this.activeQuestion = {
         ...q,
         isHq: inReview ? false : isHq,
+        // El quesito es el de la casilla, aunque el mazo propio no tenga preguntas de esa categoría
+        wedgeCategoryId: categoryId,
         isFinal: inReview ? false : isFinal,
         isReview: inReview,
         useClassic,
@@ -2143,11 +2213,14 @@
       };
 
       if (inReview) {
-        this.setBodyState(this.returnModeAfterNotebook || 'title', 'question');
+        this.setBodyState(this.mode, 'question');
       } else {
         this.setBodyState('playing', 'question');
         this.updateRollButton();
+        this.pending = { type: 'question', categoryId, isHq, isFinal, q };
+        this.persistActiveGame();
       }
+      this.dom.reviewExitBtn.hidden = !inReview;
 
       this.dom.questionBanner.style.background = cat.color;
       this.dom.questionBanner.style.color = cat.textColor;
@@ -2182,7 +2255,7 @@
 
       this.dom.questionPlayerLine.innerHTML = inReview
         ? 'Responde correctamente para marcar esta pregunta como <strong>dominada</strong>.'
-        : `Responde: <strong>${player.name}</strong>${player.isCpu ? ' (CPU)' : ''}`;
+        : `Responde: <strong>${esc(player.name)}</strong>${player.isCpu ? ' (CPU)' : ''}`;
       this.dom.questionText.textContent = q.question;
 
       // Reiniciar pista educativa
@@ -2487,13 +2560,13 @@
       this.setBodyState('playing', 'feedback');
 
       if (isCorrect) {
-        const cat = CATEGORY_MAP[q.categoryId];
+        const cat = CATEGORY_MAP[q.wedgeCategoryId];
         if (q.isFinal) {
           heading = `¡Victoria de ${player.name}! Pregunta Final correcta.`;
           this.sound.playVictory();
           this.spawnConfetti(80);
-        } else if (q.isHq && !player.wedges.includes(q.categoryId)) {
-          player.wedges.push(q.categoryId);
+        } else if (q.isHq && !player.wedges.includes(q.wedgeCategoryId)) {
+          player.wedges.push(q.wedgeCategoryId);
           q.awardedWedge = true;
           heading = `¡Correcto! ${player.name} gana el Quesito de ${cat.name} y vuelve a tirar.`;
           this.sound.playWedge();
@@ -2536,7 +2609,19 @@
 
       this.renderTokens();
       this.updateHUD();
-      this.persistActiveGame();
+      this.pending = null;
+      if (q.isFinal && isCorrect) {
+        this.clearSavedGame();
+      } else {
+        this.persistActiveGame();
+        if (!isCorrect) {
+          // El turno ya es del siguiente, aunque se recargue antes de pulsar «Continuar»
+          const next = (this.currentPlayerIndex + 1) % this.players.length;
+          this.stats.savedGame.currentPlayerIndex = next;
+          if (next === 0) this.stats.savedGame.turnCount += 1;
+          this.savePrefs();
+        }
+      }
 
       this.dom.questionContinueBtn.hidden = false;
       this.dom.questionContinueBtn.textContent = q.isFinal && isCorrect ? 'Ver podio' : 'Continuar';
@@ -2563,18 +2648,7 @@
           this.openQuestionModal(this.reviewQueue[this.reviewIndex].categoryId, false, false, this.reviewQueue[this.reviewIndex]);
           return;
         }
-        const mastered = this.reviewMasteredCount;
-        const total = this.reviewQueue.length;
-        this.isReviewMode = false;
-        this.reviewQueue = [];
-        this.closeModal(this.dom.questionModal);
-        this.showToast(`Repaso completado: ${mastered}/${total} dominadas`);
-        this.setBodyState(this.returnModeAfterNotebook || 'title', 'roll');
-        if (this.returnModalAfterNotebook) {
-          this.openModal(this.returnModalAfterNotebook);
-        }
-        this.returnModalAfterNotebook = null;
-        this.returnModeAfterNotebook = null;
+        this.endReview();
         return;
       }
 
@@ -2825,6 +2899,23 @@
       });
     }
 
+    /** Termina el repaso y deja la partida (o la portada) justo como estaba. */
+    endReview() {
+      if (!this.isReviewMode) return;
+      this.stopSpeech();
+      this.showToast(`Repaso terminado: ${this.reviewMasteredCount}/${this.reviewQueue.length} dominadas`);
+      this.activeQuestion = null;
+      this.isReviewMode = false;
+      this.reviewQueue = [];
+      this.closeModal(this.dom.questionModal);
+      this.setBodyState(this.returnModeAfterNotebook || 'title', this.phaseBeforeReview || 'roll');
+      if (this.returnModalAfterNotebook) {
+        this.openModal(this.returnModalAfterNotebook);
+      }
+      this.returnModalAfterNotebook = null;
+      this.returnModeAfterNotebook = null;
+    }
+
     startReviewMode() {
       const filterCat = this.dom.notebookFilter ? this.dom.notebookFilter.value : 'all';
       const pending = (this.stats.missedNotebook || []).filter(
@@ -2835,6 +2926,7 @@
       this.reviewIndex = 0;
       this.reviewMasteredCount = 0;
       this.isReviewMode = true;
+      this.phaseBeforeReview = this.phase;
       this.closeModal(this.dom.notebookModal);
       this.openQuestionModal(this.reviewQueue[0].categoryId, false, false, this.reviewQueue[0]);
     }
@@ -2879,17 +2971,28 @@
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          const text = String(reader.result || '');
+          const text = DATA.decodeText(reader.result);
           const isCsv = file.name.toLowerCase().endsWith('.csv') || (!text.trim().startsWith('[') && !text.trim().startsWith('{'));
           const imported = isCsv
             ? DATA.parseCustomQuestionsCsv(text)
             : DATA.parseCustomQuestionsJson(text);
-          this.stats.customQuestions = this.stats.customQuestions.concat(imported);
+          const known = new Set(this.stats.customQuestions.map((q) => q.question.toLowerCase()));
+          const fresh = imported.filter((q) => {
+            const key = q.question.toLowerCase();
+            if (known.has(key)) return false;
+            known.add(key);
+            return true;
+          });
+          const skipped = imported.length - fresh.length;
+          this.stats.customQuestions = this.stats.customQuestions.concat(fresh);
           this.savePrefs();
           this.populateFocusOptions();
           this.updateCustomDeckStatus();
           this.renderCustomQuestionsList();
-          this.setDeckFeedback(`Se importaron ${imported.length} pregunta${imported.length === 1 ? '' : 's'} correctamente.`, false);
+          this.setDeckFeedback(
+            `Preguntas añadidas: ${fresh.length}.${skipped > 0 ? ` Repetidas que se han omitido: ${skipped}.` : ''}`,
+            false
+          );
         } catch (err) {
           this.setDeckFeedback(err.message || 'No se pudo leer el archivo.', true);
         } finally {
@@ -2899,7 +3002,7 @@
       reader.onerror = () => {
         this.setDeckFeedback('Error al leer el archivo local.', true);
       };
-      reader.readAsText(file, 'UTF-8');
+      reader.readAsArrayBuffer(file);
     }
 
     handleManualQuestionSubmit(e) {
@@ -2939,10 +3042,10 @@
       let mime;
       if (format === 'csv') {
         content = [
-          'categoria,pregunta,opcion1,opcion2,opcion3,opcion4,respuesta,explicacion,dificultad,subtema,pista',
-          '"Geografía","¿Cuál es la capital de Portugal?","Oporto","Lisboa","Braga","Coímbra",2,"Lisboa es la capital y ciudad más poblada de Portugal.","fácil","Capitales y ciudades","Ciudad junto al río Tajo."'
+          'categoria;pregunta;opcion1;opcion2;opcion3;opcion4;respuesta;explicacion;dificultad;subtema;pista',
+          '"Geografía";"¿Cuál es la capital de Portugal?";"Oporto";"Lisboa";"Braga";"Coímbra";2;"Lisboa es la capital y ciudad más poblada de Portugal.";"fácil";"Capitales y ciudades";"Ciudad junto al río Tajo."'
         ].join('\n');
-        filename = 'plantilla_trivial.csv';
+        filename = 'plantilla_ghosttrivial.csv';
         mime = 'text/csv;charset=utf-8';
       } else {
         content = JSON.stringify(
@@ -2961,10 +3064,11 @@
           null,
           2
         );
-        filename = 'plantilla_trivial.json';
+        filename = 'plantilla_ghosttrivial.json';
         mime = 'application/json;charset=utf-8';
       }
-      const blob = new Blob([content], { type: mime });
+      // La marca BOM hace que Excel abra bien los acentos del CSV
+      const blob = new Blob([format === 'csv' ? '\ufeff' + content : content], { type: mime });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -3179,11 +3283,20 @@
     openModal(el) {
       el.classList.add('is-open');
       el.setAttribute('aria-hidden', 'false');
+      this.dom.shell.inert = true;
+      const card = el.querySelector('.modal-card');
+      if (card) {
+        card.tabIndex = -1;
+        card.focus({ preventScroll: true });
+        card.scrollTop = 0;
+      }
     }
 
     closeModal(el) {
       el.classList.remove('is-open');
       el.setAttribute('aria-hidden', 'true');
+      if (el.contains(document.activeElement)) document.activeElement.blur();
+      this.dom.shell.inert = Boolean(document.querySelector('.modal-backdrop.is-open'));
     }
 
     closeAllModals() {
@@ -3212,6 +3325,7 @@
       this.dom.startBtn.addEventListener('click', () => {
         this.sound.unlock();
         this.sound.playClick();
+        if (!this.confirmDiscard()) return;
         this.startNewGame(this.collectSetupConfig());
       });
 
@@ -3245,6 +3359,8 @@
           this.savePrefs();
         });
       }
+
+      this.dom.reviewExitBtn.addEventListener('click', () => this.endReview());
 
       this.dom.classicRevealBtn.addEventListener('click', () => {
         this.revealClassicAnswer();
@@ -3290,6 +3406,7 @@
 
       if (this.dom.notebookClearBtn) {
         this.dom.notebookClearBtn.addEventListener('click', () => {
+          if (!window.confirm('¿Borrar todo el cuaderno de fallos? No se puede deshacer.')) return;
           this.stats.missedNotebook = [];
           this.savePrefs();
           this.updateNotebookBadge();
@@ -3350,6 +3467,7 @@
 
       if (this.dom.deckClearBtn) {
         this.dom.deckClearBtn.addEventListener('click', () => {
+          if (!window.confirm('¿Borrar todas tus preguntas propias? No se puede deshacer.')) return;
           this.stats.customQuestions = [];
           this.stats.customDeckMode = 'merge';
           this.savePrefs();
@@ -3391,7 +3509,8 @@
 
       this.dom.pauseRestartBtn.addEventListener('click', () => {
         this.sound.playClick();
-        this.startNewGame(this.collectSetupConfig());
+        if (!window.confirm('¿Reiniciar la partida? Se perderán los quesitos y el turno actual.')) return;
+        this.startNewGame(this.lastConfig || this.collectSetupConfig());
       });
 
       this.dom.pauseTitleBtn.addEventListener('click', () => {
@@ -3405,7 +3524,7 @@
 
       this.dom.playAgainBtn.addEventListener('click', () => {
         this.sound.playClick();
-        this.startNewGame(this.collectSetupConfig());
+        this.startNewGame(this.lastConfig || this.collectSetupConfig());
       });
 
       this.dom.backToTitleBtn.addEventListener('click', () => {
@@ -3420,6 +3539,9 @@
       window.addEventListener('keydown', (e) => {
         const tag = document.activeElement?.tagName;
         const isTyping = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
+        if (!e.key || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+        // Un botón enfocado responde él solo a Intro y Espacio
+        if ((tag === 'BUTTON' || tag === 'SUMMARY' || tag === 'A') && (e.key === 'Enter' || e.key === ' ')) return;
 
         if (e.key.toLowerCase() === 'm' && !isTyping) {
           this.dom.muteBtn.click();
@@ -3442,6 +3564,10 @@
         }
 
         if (this.isReviewMode && this.activeQuestion && !isTyping) {
+          if (e.key === 'Escape') {
+            this.endReview();
+            return;
+          }
           if (this.phase === 'question' && ['1', '2', '3', '4'].includes(e.key)) {
             const idx = Number(e.key) - 1;
             const btns = this.dom.optionsList.querySelectorAll('.option-btn');

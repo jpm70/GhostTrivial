@@ -1,5 +1,5 @@
 /* =========================================================================
-   Trivial Pursuit — Edición de Mesa
+   GhostTrivial
    Estética de salón clásico: tapete verde esmeralda, madera nogal y latón.
    100% CSS3 sin dependencias externas obligatorias.
    ========================================================================= */
@@ -1850,4 +1850,26 @@ select:focus-visible {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Marca */
+.brand-mark { display: flex; flex-direction: row; align-items: center; gap: 10px; }
+.brand-logo { width: 38px; height: auto; flex: none; }
+.title-logo { width: 72px; height: auto; display: block; margin: 0 auto 6px; }
+.title-credit a { color: var(--brass-bright); }
+.modal-card:focus { outline: none; }
+.brand-mark { min-width: 0; }
+.brand-logo { width: 32px; }
+.brand-title { font-size: 1.16rem; }
+.brand-sub { display: block; font-size: 0.66rem; line-height: 1.2; }
+.utility-buttons { flex: none; gap: 5px; }
+@media (max-width: 980px) {
+  .game-shell { grid-template-columns: minmax(0, 1fr); }
+  .side-dock { min-width: 0; }
+}
+@media (max-width: 400px) {
+  .brand-logo { display: none; }
+}
+@media (hover: none) and (pointer: coarse) {
+  .title-hint:not(.title-credit) { display: none; }
 }
