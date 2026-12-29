@@ -428,10 +428,10 @@
       {
         id: 'geo_43',
         difficulty: 'media',
-        question: '¿Qué país sudamericano es el más largo de norte a sur?',
+        question: '¿Qué país sudamericano es una franja muy larga y estrecha entre los Andes y el Pacífico?',
         options: ['Argentina', 'Brasil', 'Chile', 'Perú'],
         answerIndex: 2,
-        explanation: 'Chile supera los 4.200 km de longitud longitudinal.'
+        explanation: 'Mide más de 4.200 km de norte a sur y, de media, menos de 200 km de ancho.'
       },
       {
         id: 'geo_44',
@@ -556,9 +556,9 @@
       {
         id: 'geo_59',
         difficulty: 'media',
-        question: '¿En qué país se encuentran las cataratas Victoria?',
-        options: ['Entre Zambia y Zimbabue', 'Entre Kenia y Tanzania', 'Entre Sudáfrica y Mozambique', 'Entre Angola y Namibia'],
-        answerIndex: 0,
+        question: '¿Entre qué países se encuentran las cataratas Victoria?',
+        options: ['Kenia y Tanzania', 'Zambia y Zimbabue', 'Sudáfrica y Mozambique', 'Angola y Namibia'],
+        answerIndex: 1,
         explanation: 'Están formadas por el río Zambeze y localmente se llaman Mosi-oa-Tunya.'
       },
       {
@@ -628,7 +628,7 @@
       {
         id: 'geo_68',
         difficulty: 'difícil',
-        question: '¿Cuál es el único país del mundo completamente rodeado por otro llamado Sudáfrica?',
+        question: '¿Qué país está completamente rodeado por Sudáfrica?',
         options: ['Esuatini', 'Lesoto', 'Botsuana', 'Namibia'],
         answerIndex: 1,
         explanation: 'Lesoto es un reino montañoso totalmente enclavado en Sudáfrica.'
@@ -887,7 +887,7 @@
       {
         id: 'ent_16',
         difficulty: 'difícil',
-        question: '¿Qué obra teatral musical de Andrew Lloyd Webber transcurre en los sótanos de la Ópera de París?',
+        question: '¿Qué musical de Andrew Lloyd Webber transcurre en los sótanos de un gran teatro de París?',
         options: ['Cats', 'Los miserables', 'El fantasma de la ópera', 'Evita'],
         answerIndex: 2,
         explanation: 'Basada en la novela de Gaston Leroux, es el musical más longevo de Broadway.'
@@ -1015,10 +1015,10 @@
       {
         id: 'ent_32',
         difficulty: 'fácil',
-        question: '¿Qué famoso personaje de cine pronuncia la frase «Me llamo Bond, James Bond»?',
+        question: '¿Qué agente secreto de ficción tiene el número 007?',
         options: ['Ethan Hunt', 'James Bond', 'Jason Bourne', 'Indiana Jones'],
         answerIndex: 1,
-        explanation: 'Sean Connery fue el primer actor en pronunciarla en «Dr. No» (1962).'
+        explanation: 'Sean Connery fue el primero en interpretarlo en el cine, en «Agente 007 contra el Dr. No» (1962).'
       },
       {
         id: 'ent_33',
@@ -1207,7 +1207,7 @@
       {
         id: 'ent_56',
         difficulty: 'media',
-        question: '¿En qué videojuego de Nintendo los protagonistas Link y la princesa Zelda salvan el reino de Hyrule?',
+        question: '¿En qué saga de Nintendo el héroe Link recorre el reino de Hyrule?',
         options: ['Fire Emblem', 'The Legend of Zelda', 'Metroid', 'Xenoblade'],
         answerIndex: 1,
         explanation: 'La primera entrega apareció en Japón en febrero de 1986.'
@@ -1399,10 +1399,10 @@
       {
         id: 'ent_80',
         difficulty: 'difícil',
-        question: '¿Cómo se llama el personaje principal del musical «Hamilton» estrenado en 2015?',
+        question: '¿Qué político, primer secretario del Tesoro de EE. UU., protagoniza el musical de Lin-Manuel Miranda estrenado en 2015?',
         options: ['Aaron Burr', 'Alexander Hamilton', 'Thomas Jefferson', 'James Madison'],
         answerIndex: 1,
-        explanation: 'Lin-Manuel Miranda fusionó hip-hop, R&B y teatro musical en la obra.'
+        explanation: 'La obra «Hamilton» fusionó hip-hop, R&B y teatro musical.'
       },
       {
         id: 'ent_81',
@@ -1610,7 +1610,7 @@
       {
         id: 'his_22',
         difficulty: 'fácil',
-        question: '¿Qué líder sudafricano abolió el apartheid y fue elegido presidente en 1994?',
+        question: '¿Qué líder de la lucha contra el apartheid fue elegido presidente de Sudáfrica en 1994?',
         options: ['Desmond Tutu', 'Nelson Mandela', 'Thabo Mbeki', 'Steve Biko'],
         answerIndex: 1,
         explanation: 'Pasó 27 años encarcelado antes de recibir el Nobel de la Paz en 1993.'
@@ -1634,10 +1634,10 @@
       {
         id: 'his_25',
         difficulty: 'fácil',
-        question: '¿En qué país nació la Revolución Francesa de 1789?',
-        options: ['Inglaterra', 'Francia', 'Italia', 'Bélgica'],
+        question: '¿Qué fortaleza de París fue asaltada el 14 de julio de 1789?',
+        options: ['El Temple', 'La Bastilla', 'Las Tullerías', 'El castillo de Vincennes'],
         answerIndex: 1,
-        explanation: 'La toma de la Bastilla ocurrió el 14 de julio de 1789 en París.'
+        explanation: 'Su toma se considera el arranque popular de la Revolución Francesa.'
       },
       {
         id: 'his_26',
@@ -1690,9 +1690,9 @@
       {
         id: 'his_32',
         difficulty: 'fácil',
-        question: '¿Qué antigua maravilla del mundo estaba situada junto al puerto de Alejandría?',
-        options: ['El Coloso', 'El Faro de Alejandría', 'Los Jardines Colgantes', 'El Mausoleo'],
-        answerIndex: 1,
+        question: '¿Qué maravilla del mundo antiguo guiaba a los barcos hacia un puerto de Egipto?',
+        options: ['El Coloso de Rodas', 'Los Jardines Colgantes de Babilonia', 'El Faro de Alejandría', 'El Mausoleo de Halicarnaso'],
+        answerIndex: 2,
         explanation: 'Guió a los navegantes del Mediterráneo durante siglos.'
       },
       {
@@ -1706,7 +1706,7 @@
       {
         id: 'his_34',
         difficulty: 'fácil',
-        question: '¿Qué gran muro se edificó en el norte de China para protegerse de incursiones nómadas?',
+        question: '¿Qué fortificación de miles de kilómetros se levantó para frenar las incursiones nómadas en Asia oriental?',
         options: ['Muro de Adriano', 'Gran Muralla China', 'Muralla de Aureliano', 'Limes germánico'],
         answerIndex: 1,
         explanation: 'Diversas dinastías ampliaron sus tramos a lo largo de más de dos milenios.'
@@ -1746,7 +1746,7 @@
       {
         id: 'his_39',
         difficulty: 'fácil',
-        question: '¿Qué ciudad fue la capital de España antes de que Felipe II trasladase la corte a Madrid?',
+        question: '¿En qué ciudad estaba la corte española justo antes de que Felipe II la trasladase a Madrid?',
         options: ['Sevilla', 'Toledo', 'Granada', 'Zaragoza'],
         answerIndex: 1,
         explanation: 'Felipe II fijó la corte permanente en Madrid en 1561.'
@@ -1754,10 +1754,10 @@
       {
         id: 'his_40',
         difficulty: 'fácil',
-        question: '¿Qué invento de finales del siglo XIX permitió la aviación controlada con motor en 1903?',
-        options: ['Zepelín', 'Avión de los hermanos Wright', 'Globo aerostático', 'Helicóptero'],
-        answerIndex: 1,
-        explanation: 'Orville y Wilbur Wright volaron en Kitty Hawk en diciembre de 1903.'
+        question: '¿Quiénes lograron en 1903 el primer vuelo controlado de un avión con motor?',
+        options: ['Los hermanos Wright', 'Los hermanos Montgolfier', 'Los hermanos Lumière', 'Los hermanos Lilienthal'],
+        answerIndex: 0,
+        explanation: 'Orville y Wilbur Wright volaron cerca de Kitty Hawk (Carolina del Norte) en diciembre de 1903.'
       },
       {
         id: 'his_41',
@@ -1930,9 +1930,9 @@
       {
         id: 'his_62',
         difficulty: 'media',
-        question: '¿En qué ciudad japonesa se rindió formalmente Japón poniendo fin a la Segunda Guerra Mundial?',
-        options: ['Kioto', 'Bahía de Tokio (acorazado Missouri)', 'Osaka', 'Nagoya'],
-        answerIndex: 1,
+        question: '¿Dónde se firmó la rendición de Japón que puso fin a la Segunda Guerra Mundial?',
+        options: ['En la bahía de Hiroshima', 'En el puerto de Osaka', 'En la bahía de Tokio', 'En el Palacio Imperial de Kioto'],
+        answerIndex: 2,
         explanation: 'El acta se firmó el 2 de septiembre de 1945 sobre el USS Missouri.'
       },
       {
@@ -2010,9 +2010,9 @@
       {
         id: 'his_72',
         difficulty: 'difícil',
-        question: '¿Qué acontecimiento de 1789 marcó en Francia el fin formal de los privilegios feudales?',
-        options: ['La paz de Basilea', 'La abolición del feudalismo (4 de agosto)', 'El golpe de Brumario', 'La guerra de la Vendée'],
-        answerIndex: 1,
+        question: '¿Qué aprobó la Asamblea Nacional francesa la noche del 4 de agosto de 1789?',
+        options: ['La ejecución del rey Luis XVI', 'El calendario republicano', 'La abolición de los privilegios feudales', 'La proclamación del Imperio'],
+        answerIndex: 2,
         explanation: 'Poco después se aprobó la Declaración de los Derechos del Hombre y del Ciudadano.'
       },
       {
@@ -2058,9 +2058,9 @@
       {
         id: 'his_78',
         difficulty: 'difícil',
-        question: '¿Qué guerra de independencia de 1808 a 1814 enfrentó a España contra las tropas napoleónicas?',
-        options: ['Guerra Carlista', 'Guerra de la Independencia española', 'Guerra de los Siete Años', 'Guerra de Restitución'],
-        answerIndex: 1,
+        question: '¿Qué guerra enfrentó a España con las tropas napoleónicas entre 1808 y 1814?',
+        options: ['Guerra de la Independencia', 'Primera Guerra Carlista', 'Guerra de Sucesión', 'Guerra de los Siete Años'],
+        answerIndex: 0,
         explanation: 'Comenzó con el levantamiento del 2 de mayo de 1808 en Madrid.'
       },
       {
@@ -2090,7 +2090,7 @@
       {
         id: 'his_82',
         difficulty: 'difícil',
-        question: '¿Qué imperio asiático construyó la ciudad sagrada de Angkor Wat en el siglo XII?',
+        question: '¿Qué imperio asiático construyó el templo de Angkor Wat en el siglo XII?',
         options: ['Imperio Gupta', 'Imperio jemer', 'Imperio Maurya', 'Imperio mogol'],
         answerIndex: 1,
         explanation: 'Angkor Wat se levanta hoy en Camboya y es el mayor monumento religioso del mundo.'
@@ -2157,7 +2157,7 @@
       {
         id: 'art_07',
         difficulty: 'media',
-        question: '¿Quién compuso las cuatro suites de violín y orquesta conocidas como «Las cuatro estaciones»?',
+        question: '¿Quién compuso los cuatro conciertos para violín conocidos como «Las cuatro estaciones»?',
         options: ['Johann Sebastian Bach', 'Antonio Vivaldi', 'Wolfgang Amadeus Mozart', 'Georg Friedrich Händel'],
         answerIndex: 1,
         explanation: 'Vivaldi acompañó cada concierto de un soneto alusivo a la estación.'
@@ -2189,7 +2189,7 @@
       {
         id: 'art_11',
         difficulty: 'fácil',
-        question: '¿Qué pintora mexicana es célebre por sus autorretratos intensos y obras como «Las dos Fridas»?',
+        question: '¿Qué pintora mexicana es célebre por sus autorretratos intensos y obras como «La columna rota»?',
         options: ['Remedios Varo', 'Frida Kahlo', 'Leonora Carrington', 'Tamara de Lempicka'],
         answerIndex: 1,
         explanation: 'Frida Kahlo fusionó símbolos autobiográficos con el arte popular mexicano.'
@@ -2270,7 +2270,7 @@
         id: 'art_21',
         difficulty: 'fácil',
         question: '¿Quién pintó el famoso retrato conocido como la «Mona Lisa» o «La Gioconda»?',
-        options: ['Rafael', 'Leonardo da Vinci', 'Boticelli', 'Tiziano'],
+        options: ['Rafael', 'Leonardo da Vinci', 'Botticelli', 'Tiziano'],
         answerIndex: 1,
         explanation: 'Se exhibe en el Museo del Louvre de París desde 1797.'
       },
@@ -2293,10 +2293,10 @@
       {
         id: 'art_24',
         difficulty: 'fácil',
-        question: '¿En qué ciudad italiana se alza la famosa Torre Inclinada de Pisa?',
+        question: '¿En qué ciudad italiana se alza una célebre torre inclinada que es el campanario de su catedral?',
         options: ['Venecia', 'Pisa', 'Bolonia', 'Verona'],
         answerIndex: 1,
-        explanation: 'Es el campanario de la catedral de Pisa y se inclinó por el suelo blando.'
+        explanation: 'Empezó a inclinarse durante su construcción, por el suelo blando.'
       },
       {
         id: 'art_25',
@@ -2357,7 +2357,7 @@
       {
         id: 'art_32',
         difficulty: 'fácil',
-        question: '¿Cuál es el instrumento musical principal de las sonatas «Para Elisa» y «Claro de luna» de Beethoven?',
+        question: '¿Para qué instrumento compuso Beethoven «Para Elisa» y la sonata «Claro de luna»?',
         options: ['Violín', 'Piano', 'Violonchelo', 'Flauta'],
         answerIndex: 1,
         explanation: 'Beethoven fue un virtuoso pianista y revolucionó la escritura para el instrumento.'
@@ -2437,7 +2437,7 @@
       {
         id: 'art_42',
         difficulty: 'media',
-        question: '¿Qué pintor aragonés realizó la serie de «Los fusilamientos del 3 de mayo» y las «Pinturas negras»?',
+        question: '¿Qué pintor aragonés realizó «Los fusilamientos del 3 de mayo» y las «Pinturas negras»?',
         options: ['Joaquín Sorolla', 'Francisco de Goya', 'José de Ribera', 'Mariano Fortuny'],
         answerIndex: 1,
         explanation: 'Sus Pinturas negras fueron decoraciones directas en los muros de la Quinta del Sordo.'
@@ -2557,7 +2557,7 @@
       {
         id: 'art_57',
         difficulty: 'media',
-        question: '¿Qué novela del británico Oscar Wilde tiene a un protagonista cuyo retrato envejece en su lugar?',
+        question: '¿En qué novela de Oscar Wilde el protagonista se mantiene joven mientras su imagen pintada envejece?',
         options: ['El fantasma de Canterville', 'El retrato de Dorian Gray', 'La importancia de llamarse Ernesto', 'Salomé'],
         answerIndex: 1,
         explanation: 'Publicada en 1890, reflexiona sobre la vanidad, la belleza y la corrupción moral.'
@@ -2565,7 +2565,7 @@
       {
         id: 'art_58',
         difficulty: 'media',
-        question: '¿Qué pintor español conocido como «El Greco» desarrolló su etapa madura en la ciudad de Toledo?',
+        question: '¿Cuál era el verdadero nombre del pintor conocido como «El Greco»?',
         options: ['Alonso Cano', 'Doménikos Theotokópoulos', 'Claudio Coello', 'Luis de Morales'],
         answerIndex: 1,
         explanation: 'Nació en Creta y se formó en Venecia y Roma antes de afincarse en Toledo.'
@@ -2725,9 +2725,9 @@
       {
         id: 'art_78',
         difficulty: 'difícil',
-        question: '¿Qué corriente artística de la pintura española del XVII destacó por el realismo tenebrista de Zurbarán?',
-        options: ['Manierismo', 'Barroco español', 'Rococó', 'Neoclasicismo'],
-        answerIndex: 1,
+        question: '¿A qué corriente artística pertenece la pintura de Francisco de Zurbarán, del siglo XVII?',
+        options: ['Barroco', 'Manierismo', 'Rococó', 'Neoclasicismo'],
+        answerIndex: 0,
         explanation: 'Zurbarán fue célebre por sus hábitos monásticos blancos y bodegones sobrios.'
       },
       {
@@ -2779,7 +2779,7 @@
         question: '¿Cuál es el símbolo químico del elemento oro en la tabla periódica?',
         options: ['Ag', 'Go', 'Au', 'Fe'],
         answerIndex: 2,
-        explanation: 'Procede del término latino «aurum», cuyo significado es oro brillante.'
+        explanation: 'Procede del latín «aurum», que significa precisamente oro.'
       },
       {
         id: 'sci_02',
@@ -2888,7 +2888,7 @@
       {
         id: 'sci_15',
         difficulty: 'media',
-        question: '¿Qué ave es capaz de volar hacia atrás gracias al batido en ocho de sus alas?',
+        question: '¿Qué ave es capaz de volar hacia atrás gracias a que mueve las alas en forma de ocho?',
         options: ['Martín pescador', 'Colibrí', 'Golondrina', 'Albatros'],
         answerIndex: 1,
         explanation: 'El colibrí puede agitar sus alas hasta 80 veces por segundo.'
@@ -3051,7 +3051,7 @@
         question: '¿Qué fuerza nos mantiene adheridos a la superficie de la Tierra?',
         options: ['Magnetismo', 'Gravedad', 'Fricción', 'Inercia'],
         answerIndex: 1,
-        explanation: 'Toda masa ejerce atracción gravitatoria proporcional a su tamaño.'
+        explanation: 'Toda masa atrae a las demás; cuanto mayor es la masa, mayor es la atracción.'
       },
       {
         id: 'sci_36',
@@ -3088,7 +3088,7 @@
       {
         id: 'sci_40',
         difficulty: 'fácil',
-        question: '¿Qué sentido humano depende de la cóclea en el oído interno?',
+        question: '¿Qué sentido humano depende de la cóclea, un órgano en forma de caracol?',
         options: ['Olfato', 'Oído', 'Vista', 'Gusto'],
         answerIndex: 1,
         explanation: 'La cóclea transforma las vibraciones sonoras en impulsos nerviosos.'
@@ -3256,7 +3256,7 @@
       {
         id: 'sci_61',
         difficulty: 'media',
-        question: '¿Qué científica descubrió el carácter fundamental de la estructura del ADN gracias a la «Fotografía 51»?',
+        question: '¿Qué científica dirigió el trabajo de rayos X del que salió la «Fotografía 51», clave para conocer la estructura del ADN?',
         options: ['Barbara McClintock', 'Rosalind Franklin', 'Ada Lovelace', 'Jane Goodall'],
         answerIndex: 1,
         explanation: 'Su difracción de rayos X fue decisiva para deducir la doble hélice.'
@@ -3272,7 +3272,7 @@
       {
         id: 'sci_63',
         difficulty: 'difícil',
-        question: '¿Cuál es el nombre de la partícula bosónica descubierta en el CERN en 2012 que da masa a otras partículas?',
+        question: '¿Cómo se llama la partícula descubierta en el CERN en 2012, asociada al campo que da masa a otras partículas?',
         options: ['Gluón', 'Bosón de Higgs', 'Neutrino muónico', 'Gravitón'],
         answerIndex: 1,
         explanation: 'Su confirmación valió el Nobel de Física a Peter Higgs y François Englert.'
@@ -3320,7 +3320,7 @@
       {
         id: 'sci_69',
         difficulty: 'difícil',
-        question: '¿Qué unidad astronómica equivale a la distancia media entre la Tierra y el Sol?',
+        question: '¿Qué unidad de medida equivale a la distancia media entre la Tierra y el Sol?',
         options: ['Año luz', 'Unidad astronómica (UA)', 'Pársec', 'Milla náutica'],
         answerIndex: 1,
         explanation: 'Corresponde a aproximadamente 149,6 millones de kilómetros.'
@@ -3392,7 +3392,7 @@
       {
         id: 'sci_78',
         difficulty: 'difícil',
-        question: '¿Qué clase de mamíferos muy peculiares pone huevos en lugar de parir crías vivas?',
+        question: '¿Qué orden de mamíferos pone huevos en lugar de parir crías vivas?',
         options: ['Marsupiales', 'Monotremas', 'Quirópteros', 'Cetáceos'],
         answerIndex: 1,
         explanation: 'Los únicos monotremas vivos son el ornitorrinco y los equidnas.'
@@ -3708,8 +3708,8 @@
         id: 'spo_34',
         difficulty: 'fácil',
         question: '¿Cuál es el objetivo principal del pasatiempo japonés «sudoku»?',
-        options: ['Formar palabras', 'Rellenar una cuadrícula 9×9 con dígitos del 1 al 9 sin repetir', 'Unir puntos de color', 'Encontrar minas'],
-        answerIndex: 1,
+        options: ['Rellenar una cuadrícula con cifras sin repetirlas', 'Formar palabras cruzadas a partir de definiciones', 'Unir puntos numerados hasta formar un dibujo', 'Localizar minas ocultas en un tablero'],
+        answerIndex: 0,
         explanation: 'Ningún número puede repetirse por fila, columna ni subcuadrícula 3×3.'
       },
       {
@@ -3755,10 +3755,10 @@
       {
         id: 'spo_40',
         difficulty: 'fácil',
-        question: '¿Qué tipo de cubo mecánico de colores inventó el arquitecto húngaro Ernő Rubik en 1974?',
-        options: ['Cubo de Fibonacci', 'Cubo de Rubik', 'Tangram', 'Soma'],
-        answerIndex: 1,
-        explanation: 'El cubo clásico 3×3×3 tiene más de 43 trillones de combinaciones posibles.'
+        question: '¿Qué rompecabezas mecánico de colores inventó un arquitecto húngaro en 1974?',
+        options: ['Cubo de Rubik', 'Tangram', 'Cubo Soma', 'Torres de Hanói'],
+        answerIndex: 0,
+        explanation: 'Ernő Rubik lo creó para sus clases; el modelo 3×3×3 tiene más de 43 trillones de combinaciones.'
       },
       {
         id: 'spo_41',
@@ -3835,9 +3835,9 @@
       {
         id: 'spo_50',
         difficulty: 'media',
-        question: '¿Qué deporte náutico utiliza una embarcación impulsada por remos con timonel en pruebas como el «ocho con»?',
-        options: ['Vela', 'Remo olímpico', 'Surf', 'Waterpolo'],
-        answerIndex: 1,
+        question: '¿En qué deporte olímpico se disputa la prueba del «ocho con timonel»?',
+        options: ['Remo', 'Vela', 'Piragüismo', 'Waterpolo'],
+        answerIndex: 0,
         explanation: 'Los remeros compiten mirando hacia atrás respecto al avance del bote.'
       },
       {
@@ -3859,9 +3859,9 @@
       {
         id: 'spo_53',
         difficulty: 'media',
-        question: '¿En qué disciplina atlética se combina la carrera con la superación de diez obstáculos en 110 m masculinos?',
-        options: ['Obstáculos de agua', '110 metros vallas', 'Relevos', 'Marcha'],
-        answerIndex: 1,
+        question: '¿En qué prueba masculina de velocidad en recta hay que superar diez obstáculos?',
+        options: ['400 metros vallas', '3.000 metros obstáculos', 'Decatlón', '110 metros vallas'],
+        answerIndex: 3,
         explanation: 'En categoría femenina la distancia equivalente son los 100 metros vallas.'
       },
       {
@@ -3884,8 +3884,8 @@
         id: 'spo_56',
         difficulty: 'media',
         question: '¿Qué juego de mesa de deducción enfrenta a los jugadores para averiguar quién cometió un asesinato, con qué arma y en qué habitación?',
-        options: ['Monopoly', 'Cluedo', 'Risk', 'Trivial Pursuit'],
-        answerIndex: 1,
+        options: ['Monopoly', 'Risk', 'Cluedo', 'Pictionary'],
+        answerIndex: 2,
         explanation: 'Fue ideado por Anthony Pratt en Inglaterra durante la Segunda Guerra Mundial.'
       },
       {
@@ -4091,10 +4091,10 @@
       {
         id: 'spo_82',
         difficulty: 'difícil',
-        question: '¿En qué año se estrenó la versión clásica original de Trivial Pursuit creada por Chris Haney y Scott Abbott?',
-        options: ['1975', '1981', '1986', '1990'],
-        answerIndex: 1,
-        explanation: 'Fue ideado en Canadá tras una partida de Scrabble a la que faltaban fichas.'
+        question: '¿Qué campeón del mundo de ajedrez perdió un duelo contra el ordenador Deep Blue en 1997?',
+        options: ['Anatoli Kárpov', 'Bobby Fischer', 'Garri Kaspárov', 'Viswanathan Anand'],
+        answerIndex: 2,
+        explanation: 'Fue la primera vez que un campeón del mundo vigente perdía un duelo a ritmo de torneo contra una máquina.'
       },
       {
         id: 'spo_83',
@@ -4171,10 +4171,35 @@
     return 'media';
   }
 
+  // Preguntas cuyo subtema no se deduce bien de las palabras del enunciado
+  const TOPIC_BY_ID = {};
+  Object.entries({
+    'Países y fronteras': 'geo_02 geo_56 geo_76',
+    'Relieve y naturaleza': 'geo_14 geo_30 geo_39 geo_62 geo_77',
+    'Ríos, mares y lagos': 'geo_17 geo_23',
+    'Música': 'ent_36 ent_37 ent_52',
+    'Videojuegos': 'ent_56',
+    'Series y TV': 'ent_27 ent_58',
+    'Cine y animación': 'ent_39',
+    'Edad Antigua': 'his_15 his_24 his_28 his_34',
+    'Edad Media y Moderna': 'his_02',
+    'Historia contemporánea': 'his_03 his_09 his_18 his_25 his_27 his_42 his_47 his_53 his_71 his_72 his_78 his_79 his_81 his_83',
+    'Pintura y escultura': 'art_09 art_17 art_60',
+    'Música clásica': 'art_32 art_70',
+    'Arquitectura': 'art_46',
+    'Literatura': 'art_57',
+    'Biología y salud': 'sci_10 sci_18 sci_33 sci_41 sci_42',
+    'Física y astronomía': 'sci_11 sci_24 sci_35 sci_57 sci_62 sci_64 sci_71',
+    'Naturaleza y Tierra': 'sci_07 sci_38 sci_47',
+    'Otros deportes': 'spo_11 spo_41 spo_47 spo_51 spo_54 spo_76',
+    'Juegos Olímpicos': 'spo_26'
+  }).forEach(([topic, ids]) => ids.split(' ').forEach((id) => (TOPIC_BY_ID[id] = topic)));
+
   function inferQuestionTopic(categoryId, q) {
     if (q && typeof q.topic === 'string' && q.topic.trim()) {
       return q.topic.trim();
     }
+    if (q && TOPIC_BY_ID[q.id]) return TOPIC_BY_ID[q.id];
     const text = String((q && q.question) || '').toLowerCase();
     if (categoryId === 'geography') {
       if (/capital|ciudad|sede/.test(text)) return 'Capitales y ciudades';
@@ -4219,7 +4244,7 @@
       return 'Naturaleza y Tierra';
     }
     if (categoryId === 'sports') {
-      if (/ajedrez|scrabble|go\b|dominó|sudoku|cubo|catán|cluedo|tangram|origami|baraja|carta|dardos|billar|snooker|trivial|mus\b|dado/.test(text))
+      if (/ajedrez|juego de mesa|juego milenario|dominó|sudoku|cubo|rompecabezas|catán|klaus teuber|asesinato|tangram|pasatiempo|papiroflexia|origami|baraja|cartas|dardos|billar|snooker|\bdados?\b/.test(text))
         return 'Juegos y pasatiempos';
       if (/fútbol|mundial|barcelona|real madrid|messi|iniesta|fifa|estadio|tarjeta/.test(text))
         return 'Fútbol';
@@ -4260,20 +4285,32 @@
     return Array.from(topicSet).sort((a, b) => a.localeCompare(b, 'es'));
   }
 
+  let customIdCounter = 0;
+
+  /** Categoría que contiene un subtema; si la casilla ya lo tiene, se queda en ella. */
+  function findCategoryForTopic(bank, topic, preferredId) {
+    const has = (id) => (bank[id] || []).some((q) => inferQuestionTopic(id, q) === topic);
+    if (has(preferredId)) return preferredId;
+    const found = CATEGORIES.find((c) => has(c.id));
+    return found ? found.id : preferredId;
+  }
+
   function validateCustomItem(raw, idx) {
     if (!raw || typeof raw !== 'object') {
       throw new Error(`Fila ${idx + 1}: formato no válido.`);
     }
     const categoryId = normalizeCategoryId(raw.categoryId || raw.category || raw.categoria);
     if (!categoryId) {
-      throw new Error(`Fila ${idx + 1}: categoría desconocida («${raw.category || raw.categoria || ''}»).`);
+      throw new Error(`Fila ${idx + 1}: categoría desconocida («${raw.categoryId || raw.category || raw.categoria || ''}»).`);
     }
     const question = String(raw.question || raw.pregunta || '').trim();
     if (question.length < 5) {
       throw new Error(`Fila ${idx + 1}: el enunciado de la pregunta es demasiado corto.`);
     }
-    let options = Array.isArray(raw.options)
-      ? raw.options.map((o) => String(o || '').trim()).filter(Boolean)
+    const rawOptions = raw.options || raw.opciones;
+    const rawAnswer = raw.answer !== undefined ? raw.answer : raw.respuesta;
+    let options = Array.isArray(rawOptions)
+      ? rawOptions.map((o) => String(o || '').trim()).filter(Boolean)
       : [raw.option1, raw.option2, raw.option3, raw.option4]
           .map((o) => String(o || '').trim())
           .filter(Boolean);
@@ -4293,15 +4330,15 @@
         (o) => o.toLowerCase() === raw.correct.trim().toLowerCase()
       );
       answerIndex = match;
-    } else if (raw.answer !== undefined && raw.answer !== null && String(raw.answer).trim() !== '') {
-      const num = Number(raw.answer);
+    } else if (rawAnswer !== undefined && rawAnswer !== null && String(rawAnswer).trim() !== '') {
+      const num = Number(rawAnswer);
       if (Number.isInteger(num) && num >= 1 && num <= 4) {
         answerIndex = num - 1;
       } else if (num === 0) {
         answerIndex = 0;
       } else {
         answerIndex = options.findIndex(
-          (o) => o.toLowerCase() === String(raw.answer).trim().toLowerCase()
+          (o) => o.toLowerCase() === String(rawAnswer).trim().toLowerCase()
         );
       }
     }
@@ -4316,7 +4353,9 @@
       `Respuesta correcta: ${options[answerIndex]}.`;
     const topic = String(raw.topic || raw.subtema || '').trim() || inferQuestionTopic(categoryId, { question });
     const hint = String(raw.hint || raw.pista || '').trim();
-    const id = String(raw.id || `custom_${categoryId}_${Date.now()}_${idx}`).trim();
+    // Siempre propio: un id del archivo podría coincidir con otra pregunta
+    customIdCounter += 1;
+    const id = `custom_${categoryId}_${Date.now()}_${idx}_${customIdCounter}`;
 
     return {
       id,
@@ -4335,13 +4374,13 @@
   function parseCustomQuestionsJson(text) {
     let parsed;
     try {
-      parsed = JSON.parse(String(text || ''));
+      parsed = JSON.parse(String(text || '').replace(/^\ufeff/, ''));
     } catch {
       throw new Error('El archivo JSON no tiene una sintaxis válida.');
     }
     const items = Array.isArray(parsed)
       ? parsed
-      : Array.isArray(parsed.questions)
+      : parsed && Array.isArray(parsed.questions)
         ? parsed.questions
         : [];
     if (items.length === 0) {
@@ -4350,50 +4389,72 @@
     return items.map((item, idx) => validateCustomItem(item, idx));
   }
 
-  function splitCsvLine(line, delimiter) {
-    const out = [];
+  /** Lee un CSV completo; admite comillas, separadores y saltos de línea dentro de una celda. */
+  function parseCsvRows(text, delimiter) {
+    const rows = [];
+    let row = [];
     let current = '';
     let inQuotes = false;
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i];
-      if (ch === '"') {
-        if (inQuotes && line[i + 1] === '"') {
+    const endRow = () => {
+      row.push(current.trim());
+      if (row.some(Boolean)) rows.push(row);
+      row = [];
+      current = '';
+    };
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (inQuotes) {
+        if (ch !== '"') current += ch;
+        else if (text[i + 1] === '"') {
           current += '"';
           i++;
-        } else {
-          inQuotes = !inQuotes;
-        }
-      } else if (ch === delimiter && !inQuotes) {
-        out.push(current.trim());
+        } else inQuotes = false;
+      } else if (ch === '"' && !current.trim()) {
         current = '';
+        inQuotes = true;
+      } else if (ch === delimiter) {
+        row.push(current.trim());
+        current = '';
+      } else if (ch === '\n') {
+        endRow();
       } else {
         current += ch;
       }
     }
-    out.push(current.trim());
-    return out;
+    endRow();
+    return rows;
+  }
+
+  /** Excel suele guardar los CSV en Windows-1252; si no es UTF-8 válido, se lee así. */
+  function decodeText(buffer) {
+    try {
+      return new TextDecoder('utf-8', { fatal: true }).decode(buffer);
+    } catch {
+      return new TextDecoder('windows-1252').decode(buffer);
+    }
   }
 
   function parseCustomQuestionsCsv(text) {
-    const lines = String(text || '')
-      .replace(/\r\n/g, '\n')
-      .replace(/\r/g, '\n')
-      .split('\n')
-      .map((l) => l.trim())
-      .filter(Boolean);
-    if (lines.length < 2) {
+    const clean = String(text || '')
+      .replace(/^\ufeff/, '')
+      .replace(/\r\n?/g, '\n');
+    const header = clean.trim().split('\n')[0];
+    const delimiter = [';', ',', '\t'].reduce((best, d) =>
+      header.split(d).length > header.split(best).length ? d : best
+    );
+    const rows = parseCsvRows(clean, delimiter);
+    if (rows.length < 2) {
       throw new Error('El archivo CSV debe incluir cabecera y al menos una pregunta.');
     }
-    const delimiter = lines[0].includes(';') && !lines[0].includes(',') ? ';' : ',';
-    const headers = splitCsvLine(lines[0], delimiter).map((h) =>
+    const headers = rows[0].map((h) =>
       h
         .toLowerCase()
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
     );
     const results = [];
-    for (let i = 1; i < lines.length; i++) {
-      const cols = splitCsvLine(lines[i], delimiter);
+    for (let i = 1; i < rows.length; i++) {
+      const cols = rows[i];
       const row = {};
       headers.forEach((h, colIdx) => {
         row[h] = cols[colIdx] !== undefined ? cols[colIdx] : '';
@@ -4453,7 +4514,9 @@
       const bank = sourceBank[categoryId];
       if (!bank || bank.length === 0) {
         // Si el mazo personalizado dejó vacía una categoría, buscamos otra con preguntas
-        const fallbackCat = CATEGORIES.find((c) => (sourceBank[c.id] || []).length > 0);
+        const filled = CATEGORIES.filter((c) => (sourceBank[c.id] || []).length > 0);
+        // La que más preguntas sin usar tenga, para repartir
+        const fallbackCat = filled.sort((a, b) => decks[b.id].length - decks[a.id].length)[0];
         if (!fallbackCat) {
           throw new Error('No hay preguntas disponibles.');
         }
@@ -4463,6 +4526,14 @@
       if (!decks[categoryId] || decks[categoryId].length === 0) {
         decks[categoryId] = shuffleArray(bank, rng);
         usedIds[categoryId] = new Set();
+      }
+
+      if (topicFilter) {
+        const isTopic = (item) => inferQuestionTopic(categoryId, item) === topicFilter;
+        const recycled = decks[categoryId].some(isTopic) ? [] : bank.filter(isTopic);
+        // Subtema agotado: vuelve a empezar solo con sus preguntas
+        recycled.forEach((item) => usedIds[categoryId].delete(item.id));
+        decks[categoryId] = decks[categoryId].concat(shuffleArray(recycled, rng));
       }
 
       let pool = decks[categoryId];
@@ -4533,6 +4604,8 @@
     inferQuestionTopic,
     generateClue,
     getAvailableTopics,
+    findCategoryForTopic,
+    decodeText,
     validateCustomItem,
     parseCustomQuestionsJson,
     parseCustomQuestionsCsv,

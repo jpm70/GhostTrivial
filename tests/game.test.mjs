@@ -297,3 +297,45 @@ test('adaptive difficulty progression and category accuracy summary compute accu
   assert.equal(summary.weakest.id, 'history');
   assert.equal(summary.weakest.accuracy, 25);
 });
+
+test('la longitud de las opciones no delata la respuesta', () => {
+  let longest = 0;
+  let total = 0;
+  for (const bank of Object.values(questionsData.QUESTION_BANK)) {
+    for (const q of bank) {
+      total++;
+      const right = q.options[q.answerIndex].length;
+      if (q.options.every((o, i) => i === q.answerIndex || o.length < right)) longest++;
+    }
+  }
+  assert.ok(longest / total < 0.33, `la correcta es la más larga en ${longest}/${total}`);
+});
+
+test('un subtema agotado se recicla sin salirse de él y encuentra su categoría', () => {
+  const bank = questionsData.QUESTION_BANK;
+  assert.equal(questionsData.findCategoryForTopic(bank, 'Química', 'history'), 'science');
+  const deck = questionsData.createQuestionDeck();
+  for (let i = 0; i < 60; i++) {
+    assert.equal(deck.draw('entertainment', { topicFilter: 'Videojuegos' }).topic, 'Videojuegos');
+  }
+});
+
+test('el CSV admite saltos de línea, comillas, comas en la cabecera y Windows-1252', () => {
+  const csv =
+    'categoria;pregunta;opcion1;opcion2;opcion3;opcion4;respuesta\r\n' +
+    'Historia;"¿Qué ""año""\r\nfue, exactamente?";1812;1813;1814;1815;1812\r\n';
+  const [q] = questionsData.parseCustomQuestionsCsv(csv);
+  assert.equal(q.question, '¿Qué "año"\nfue, exactamente?');
+  assert.equal(q.options[q.answerIndex], '1812');
+  assert.equal(questionsData.decodeText(Uint8Array.from([0x47, 0xed, 0x61])), 'Gía');
+  assert.equal(questionsData.decodeText(new TextEncoder().encode('Gía')), 'Gía');
+});
+
+test('el JSON admite nombres de campo en español e ids propios no repetidos', () => {
+  const item = { categoria: 'Deportes', pregunta: '¿Pregunta de prueba?', opciones: ['a', 'b', 'c', 'd'], respuesta: 'c', id: 'geo_01' };
+  const parsed = questionsData.parseCustomQuestionsJson(JSON.stringify([item, item]));
+  assert.equal(parsed[0].answerIndex, 2);
+  assert.notEqual(parsed[0].id, parsed[1].id);
+  assert.notEqual(parsed[0].id, 'geo_01');
+  assert.throws(() => questionsData.parseCustomQuestionsJson('null'), /No se encontraron/);
+});
